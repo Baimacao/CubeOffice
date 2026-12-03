@@ -5,53 +5,39 @@
         xmlns:fln="clr-namespace:FluentJalium.Controls.Navigation;assembly=FluentJalium"
         xmlns:prim="clr-namespace:Jalium.UI.Controls.Primitives;assembly=Jalium.UI.Managed"
         Title="CubeOffice" Width="1360" Height="860"
-        Background="{DynamicResource Works.Stage}">
+        Background="{DynamicResource Works.Stage}"
+        ExtendContentIntoTitleBar="True"
+        TitleBarStyle="Custom"
+        IsShowTitleBar="False"
+        FontFamily="MiSans">
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- 1. 标题栏 -->
-    <Border Grid.Row="0" Background="{DynamicResource Works.Rail}" Padding="14,0" Height="38">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Grid.Column="0" Text="CubeOffice" FontSize="12" FontWeight="SemiBold"
-                   Foreground="{DynamicResource Works.Muted}" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="1" x:Name="TitleText" FontSize="12"
-                   Foreground="{DynamicResource Works.Secondary}" VerticalAlignment="Center"
-                   HorizontalAlignment="Center" />
-      </Grid>
-    </Border>
+    <!-- 1. 标题栏：用自己的 TitleBar 替代系统标题栏，与界面同一套配色和字体 -->
+    <TitleBar Grid.Row="0" x:Name="AppTitleBar" Height="40"
+              IsShowTitle="True" Title="CubeOffice"
+              Background="{DynamicResource Works.Rail}"
+              BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1"
+              Padding="14,0,8,0" FontSize="13" FontWeight="SemiBold"
+              Foreground="{DynamicResource Works.Ink}" />
 
     <!-- 2. 标签条：FluentTabView 自己管标签容器、关闭按钮、加号按钮与选中指示器 -->
     <fl:FluentTabView Grid.Row="1" x:Name="TabView" Height="44"
                       IsAddButtonVisible="True" />
-    <!-- 3. 页面切换 + 命令条。SelectorBar 管「在哪一页」，CommandBar 放这一页的实操作按钮 -->
-    <Grid Grid.Row="2">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-      <fln:FluentSelectorBar Grid.Column="0" x:Name="PageSelector" Margin="10,0"
-                             VerticalAlignment="Center" />
-      <CommandBar Grid.Column="1" x:Name="Ribbon" HorizontalAlignment="Left"
-                  VerticalAlignment="Center" DefaultLabelPosition="Bottom" />
-    </Grid>
+    <!-- 3. 页面与命令都在编辑器工具栏里。宿主不再重复一套，
+         否则同一个「开始／插入／页面／审阅」会出现两次，而且点上面那条没反应。 -->
     <!-- 4. 文档区 -->
-    <Border Grid.Row="3" Background="{DynamicResource Works.Paper}" Margin="10">
+    <Border Grid.Row="2" Background="{DynamicResource Works.Paper}" Margin="10">
       <Grid x:Name="DocumentHost" />
     </Border>
 
     <!-- 5. 状态栏：StatusBar 在 FluentJalium 的 BaseControls 里有隐式样式，
          但条目必须是 StatusBarItem，直接塞字符串拿不到 AstraStatusBarItemStyle -->
-    <StatusBar Grid.Row="4" x:Name="StatusBar" Height="28" />
+    <StatusBar Grid.Row="3" x:Name="StatusBar" Height="28" />
   </Grid>
 </Window>

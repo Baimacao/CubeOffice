@@ -37,16 +37,6 @@ public partial class CubeOfficeWindow : Window
         SeedSampleTabs();
         WireTabView();
 
-        // 顺序有依赖：PageSelector 必须先填好条目，--page 才有东西可选。
-        BuildPageSelector();
-
-        var requestedPage = OptionValue(args, "--page");
-        if (requestedPage is not null && int.TryParse(requestedPage, out var pageIndex)
-            && pageIndex >= 0 && pageIndex < PageSelector.Items.Count)
-        {
-            PageSelector.SelectedItem = PageSelector.Items[pageIndex];
-        }
-
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
         RebuildTabStrip();
@@ -121,11 +111,38 @@ public partial class CubeOfficeWindow : Window
 
     /// <summary>标题与状态栏跟着活动标签走。状态栏条目必须是 StatusBarItem，
     /// 直接往 Items 里塞字符串拿不到 AstraStatusBarItemStyle。</summary>
+    /// <summary>把 OfficeWorkspace 的标签同步到 FluentTabView。
+    /// 容器、关闭按钮、选中指示器都由控件的模板负责，这里只喂数据。</summary>
+    private void RebuildTabStrip()
+    {
+        TabView.TabItems.Clear();
+        foreach (var tab in _workspace.Tabs)
+        {
+            TabView.TabItems.Add(new FluentTabViewItem
+            {
+                Header = tab.Title,
+                IsClosable = true,
+                // Content 留空：文档视图由 DocumentHost 托管。
+                // 塞模型对象会被控件的 ToString 画成一行类名。
+                Tag = tab.Id,
+            });
+        }
+
+        var active = _workspace.ActiveTab;
+        if (active is not null)
+        {
+            var index = _workspace.IndexOf(active.Id);
+            if (index >= 0 && TabView.SelectedIndex != index) TabView.SelectedIndex = index;
+        }
+
+        UpdateStatus();
+    }
+
     private void UpdateStatus()
     {
         var active = _workspace.ActiveTab;
-        TitleText.Text = active is null ? string.Empty : active.Title;
-        Jalium.UI.Styling.Css.SetClass(TitleText, "doc-title");
+        // 标题栏同时显示产品名与当前文档，和其他 office 产品一致
+        AppTitleBar.Title = active is null ? "CubeOffice" : $"CubeOffice · {active.Title}";
 
         StatusBar.Items.Clear();
         if (active is null)
@@ -195,76 +212,6 @@ public partial class CubeOfficeWindow : Window
             DocumentPath = "sample.pptx",
             Kind = OfficeDocumentKind.PowerPoint,
         });
-    }
-
-    /// <summary>页面切换交给 FluentSelectorBar，选中指示器由它的模板绘制。</summary>
-    private void BuildPageSelector()
-    {
-        PageSelector.Items.Clear();
-        foreach (var name in new[] { "开始", "插入", "页面", "审阅", "视图" })
-            PageSelector.Items.Add(new FluentSelectorBarItem { Text = name });
-
-        PageSelector.SelectedItem = PageSelector.Items.Count > 0 ? PageSelector.Items[0] : null;
-        PageSelector.SelectionChanged += (_, _) => RebuildRibbon();
-        RebuildRibbon();
-    }
-
-    /// <summary>
-    /// 命令条跟着页面切换。现在每个页面先放固定的一组，
-    /// 等编辑器接入命令后再换成真正可执行的动作。
-    /// </summary>
-    private void RebuildRibbon()
-    {
-        Ribbon.PrimaryCommands.Clear();
-        var page = PageSelector.SelectedItem?.Text ?? "开始";
-
-        foreach (var (label, glyph) in CommandsFor(page))
-        {
-            var button = new AppBarButton
-            {
-                Label = label,
-                Icon = new FontIcon
-                {
-                    Glyph = char.ConvertFromUtf32(glyph),
-                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
-                },
-            };
-            Ribbon.PrimaryCommands.Add(button);
-        }
-    }
-
-    private static (string Label, int Glyph)[] CommandsFor(string page) => page switch
-    {
-        "开始" => [("保存", 0xE74E), ("撤销", 0xE7A7), ("重做", 0xE7A6), ("查找", 0xE721)],
-        "插入" => [("表格", 0xE80A), ("图片", 0xEB9F), ("图表", 0xE9D2), ("链接", 0xE71B)],
-        "页面" => [("页面设置", 0xE7C4), ("页边距", 0xE740), ("方向", 0xE7C3)],
-        "审阅" => [("批注", 0xE90A), ("修订", 0xE70F), ("校对", 0xE8D2)],
-        _ => [("缩放", 0xE71E), ("全屏", 0xE740), ("拆分", 0xE8A9)],
-    };
-
-    private void RebuildTabStrip()
-    {
-        // FluentTabView 自己管容器、关闭按钮和选中指示器，这里只喂数据。
-        TabView.TabItems.Clear();
-        foreach (var tab in _workspace.Tabs)
-        {
-            TabView.TabItems.Add(new FluentTabViewItem
-            {
-                Header = tab.Title,
-                IsClosable = true,
-                // Content 留空：文档视图由 DocumentHost 托管，不在这里。
-                // 之前塞了 OfficeTab 对象，被控件的 ToString 画成了 "CubeOffice.Core.OfficeTab"。
-                Tag = tab.Id,
-            });
-        }
-
-        var active = _workspace.ActiveTab;
-        if (active is not null)
-        {
-            var index = _workspace.IndexOf(active.Id);
-            if (index >= 0 && TabView.SelectedIndex != index) TabView.SelectedIndex = index;
-        }
-        UpdateStatus();
     }
 
     /// <summary>把当前标签的文档托管到文档区。同一个会话只建一次，切换标签不重建。</summary>
