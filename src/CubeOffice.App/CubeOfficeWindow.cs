@@ -1,33 +1,37 @@
-using System.Collections.Specialized;
+using System.Collections.Immutable;
 using CubeOffice.Core;
 using Jalium.UI;
 using Jalium.UI.Controls;
 using Jalium.UI.Input;
 using Jalium.UI.Media;
+using Jalium.Works.Engine;
+using Jalium.Works.Sdk;
+using Jalium.Works.Word;
 
 namespace CubeOffice.App;
 
 /// <summary>
-/// CubeOffice 的主窗口。标签的数据与操作全在 <see cref="OfficeWorkspace"/> 里，
-/// 这里只做两件事：把状态画出来，把点击接回去。
+/// CubeOffice 主窗口。标签的数据与操作在 <see cref="OfficeWorkspace"/> 里，
+/// 文档区按当前标签的类型托管对应的 Works 编辑器。
 /// </summary>
 public partial class CubeOfficeWindow : Window
 {
     private readonly OfficeWorkspace _workspace = new();
+    private readonly Dictionary<string, WorksSession> _sessions = new(StringComparer.Ordinal);
 
     public CubeOfficeWindow()
     {
         InitializeComponent();
         SeedSampleTabs();
+        BuildToolStrip();
         RebuildTabStrip();
+        ShowActiveDocument();
     }
 
     internal OfficeWorkspace Workspace => _workspace;
 
-    /// <summary>第一阶段没有文件对话框，先用内存样例验证标签条与状态呈现。</summary>
     private void SeedSampleTabs()
     {
-        // 三个样例分别覆盖三种状态，否则标签条上只能看到一种标记。
         _workspace.Open(new OfficeTab
         {
             Id = "sample-word",
@@ -54,23 +58,90 @@ public partial class CubeOfficeWindow : Window
         });
     }
 
+    private void BuildToolStrip()
+    {
+        ToolStrip.Children.Clear();
+        foreach (var label in new[] { "开始", "插入", "页面", "审阅", "视图" })
+        {
+            ToolStrip.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 13,
+                Margin = new Thickness(0, 0, 22, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Resource("Works.Secondary") ?? Brushes.Gray,
+            });
+        }
+    }
+
     private void RebuildTabStrip()
     {
         TabStrip.Children.Clear();
         foreach (var tab in _workspace.Tabs)
-            TabStrip.Children.Add(CreateTabButton(tab));
+            TabStrip.Children.Add(CreateTab(tab));
+
+        var active = _workspace.ActiveTab;
+        TitleText.Text = active is null ? string.Empty : active.Title;
+        StatusText.Text = active is null
+            ? "没有打开的文档"
+            : $"{active.Kind} · {active.DocumentPath}";
     }
 
-    private Border CreateTabButton(OfficeTab tab)
+    /// <summary>把当前标签的文档托管到文档区。同一个会话只建一次，切换标签不重建。</summary>
+    private void ShowActiveDocument()
+    {
+        var tab = _workspace.ActiveTab;
+        DocumentHost.Children.Clear();
+
+        if (tab is null || tab.Kind != OfficeDocumentKind.Word)
+        {
+            DocumentHost.Children.Add(new TextBlock
+            {
+                Text = tab is null ? "没有打开的文档" : $"{tab.Kind} 编辑器待接入",
+                FontSize = 15,
+                Foreground = Resource("Works.Muted") ?? Brushes.Gray,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            return;
+        }
+
+        var session = GetOrCreateWordSession(tab.Id);
+        var editor = new WordEditor { SdkSession = session, DataContext = session };
+        DocumentHost.Children.Add(editor);
+    }
+
+    private WorksSession GetOrCreateWordSession(string tabId)
+    {
+        if (_sessions.TryGetValue(tabId, out var existing)) return existing;
+
+        var document = SeedWordContent();
+        var session = WordSdk.FromDocument(document);
+        WordSdk.ApplyParagraphStyle(session, document.Paragraphs[0].Id, "Heading1");
+        _sessions[tabId] = session;
+        return session;
+    }
+
+    /// <summary>样例内容：先证明编辑器能渲染真文档，后面换成打开真实文件。</summary>
+    private static TextDocument SeedWordContent()
+    {
+        var paragraphs = ImmutableArray.Create(
+
+            TextParagraph.Create("CubeOffice 季度报告"),
+            TextParagraph.Create(
+                "这是 CubeOffice 的第一份文档。编辑器来自 Jalium.Works，外观由 CubeOffice 自己的色板控制。"),
+            TextParagraph.Create("排版、公式、图表、批注都已经在引擎里，我们要做的是把它变成自己的界面。"));
+        return new TextDocument(Guid.NewGuid(), paragraphs, new PageSetup());
+    }
+
+    private Button CreateTab(OfficeTab tab)
     {
         var isActive = ReferenceEquals(tab, _workspace.ActiveTab);
 
-        // 三种状态必须都能看出来：已保存 = 实线，已修改 = 实心点，从未保存 = 空心点。
-        // 之前只判了 Modified，导致 NeverSaved 的标签什么都不显示——渲染截图时发现的。
         var (marker, markerBrush) = tab.State switch
         {
-            OfficeTabState.Modified => ("●", Resource("Works.Accent") ?? Brushes.Black),
-            OfficeTabState.NeverSaved => ("○", Resource("Works.Muted") ?? Brushes.Gray),
+            OfficeTabState.Modified => ("\u25CF", Resource("Works.Accent") ?? Brushes.Black),
+            OfficeTabState.NeverSaved => ("\u25CB", Resource("Works.Muted") ?? Brushes.Gray),
             _ => (string.Empty, Brushes.Transparent),
         };
 
@@ -78,9 +149,9 @@ public partial class CubeOfficeWindow : Window
         row.Children.Add(new TextBlock
         {
             Text = tab.Title,
-            FontSize = 13,
+            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Resource("Works.Ink") ?? Brushes.Black,
+            Foreground = Resource(isActive ? "Works.TabActiveInk" : "Works.TabInk") ?? Brushes.Black,
         });
 
         if (marker.Length > 0)
@@ -88,34 +159,37 @@ public partial class CubeOfficeWindow : Window
             row.Children.Add(new TextBlock
             {
                 Text = marker,
-                FontSize = 9,
-                Margin = new Thickness(5, 0, 0, 0),
+                FontSize = 8,
+                Margin = new Thickness(6, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = markerBrush,
             });
         }
 
-        var label = row;
-
-        var plate = new Border
+        var button = new Button
         {
-            Child = label,
-            Padding = new Thickness(12, 6, 12, 6),
-            Margin = new Thickness(0, 0, 4, 0),
-            CornerRadius = new CornerRadius(7),
-            Background = isActive ? Resource("Works.Paper") : Brushes.Transparent,
-            BorderThickness = new Thickness(isActive ? 1 : 0),
-            BorderBrush = isActive ? Resource("Works.Line") : Brushes.Transparent,
+            Content = row,
+            Padding = new Thickness(13, 5, 13, 5),
+            Margin = new Thickness(0, 0, 3, 0),
+            MinWidth = 0,
+            MinHeight = 0,
+            Height = 30,
+            CornerRadius = new CornerRadius(6),
+            Background = isActive ? Resource("Works.TabActive") : Brushes.Transparent,
+            BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
         };
 
-        plate.PointerPressed += (_, _) =>
+        button.Click += (_, _) =>
         {
             if (_workspace.Activate(tab.Id))
+            {
                 RebuildTabStrip();
+                ShowActiveDocument();
+            }
         };
 
-        return plate;
+        return button;
     }
 
     private static Brush? Resource(string key)

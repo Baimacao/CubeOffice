@@ -1,6 +1,5 @@
+using FluentJalium.Themes;
 using Jalium.UI;
-using Jalium.UI.Controls;
-using Jalium.UI.Controls.Themes;
 using Jalium.Works.Sdk.UI;
 
 namespace CubeOffice.App;
@@ -12,29 +11,25 @@ public partial class CubeOfficeApplication : Application
 
     public CubeOfficeApplication() => InitializeComponent();
 
-    protected override void OnStartup(StartupEventArgs e)
-    {
-        ApplyAppearance(WorksAppearanceMode.Light);
-        MainWindow = new CubeOfficeWindow();
-        base.OnStartup(e);
-    }
-
     /// <summary>
-    /// 切换外观。色板是 Works 的 57 个 Works.* 键，由 CubeOffice 自己的字典覆盖。
-    /// 返回是否真的变了（重复设置同一模式不再重建字典）。
+    /// 切换 CubeOffice 外观。Works 的 57 个 Works.* 色键由我们自己的字典覆盖，
+    /// 覆盖字典必须合并在 Works 产品主题之后，否则会被上游默认值压回去。
+    /// 返回是否真的变了。
     /// </summary>
     internal bool ApplyAppearance(WorksAppearanceMode preference)
     {
         var effective = SystemParameters.HighContrast ? WorksAppearanceMode.HighContrast : preference;
-        if (_mode == effective && Equals(ResourceDictionary.CurrentThemeKey, effective.ToString()))
-            return false;
+        if (_mode == effective) return false;
 
-        ThemeManager.ApplyTheme(effective == WorksAppearanceMode.Light ? ThemeVariant.Light : ThemeVariant.Dark);
-        ResourceDictionary.CurrentThemeKey = effective.ToString();
+        FluentThemeManager.ApplyTheme(effective == WorksAppearanceMode.Light
+            ? FluentThemeVariant.Light
+            : FluentThemeVariant.Dark);
 
         var palette = new ResourceDictionary
         {
-            Source = new Uri("Themes/Palette.jalxaml", UriKind.Relative),
+            Source = new Uri(
+                effective == WorksAppearanceMode.Light ? "Themes/Palette.Light.jalxaml" : "Themes/Palette.Dark.jalxaml",
+                UriKind.Relative),
         };
 
         var dictionaries = Resources.MergedDictionaries;
@@ -46,4 +41,6 @@ public partial class CubeOfficeApplication : Application
         _mode = effective;
         return true;
     }
+
+    internal WorksAppearanceMode Appearance => _mode ?? WorksAppearanceMode.Light;
 }

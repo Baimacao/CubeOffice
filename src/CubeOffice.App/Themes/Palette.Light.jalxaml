@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.jalium.ui/2024"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    CubeOffice 浅色色板。键名与 Jalium.Works 的 Foundation.jalxaml 完全一致，
+    合并顺序在 Works 产品主题之后，所以同键覆盖。
+    设计取向：中性石墨底 + 单一强调色，把彩色留给内容和状态，界面自己不抢戏。
+  -->
+  <SolidColorBrush x:Key="Works.Paper" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.Surface" Color="#FBFBFC" />
+  <SolidColorBrush x:Key="Works.Rail" Color="#F4F4F6" />
+  <SolidColorBrush x:Key="Works.Stage" Color="#ECEDEF" />
+  <SolidColorBrush x:Key="Works.Ink" Color="#16181D" />
+  <SolidColorBrush x:Key="Works.Secondary" Color="#4A4F58" />
+  <SolidColorBrush x:Key="Works.Muted" Color="#7C838F" />
+  <SolidColorBrush x:Key="Works.Line" Color="#E1E3E8" />
+  <SolidColorBrush x:Key="Works.Hover" Color="#EFF0F3" />
+  <SolidColorBrush x:Key="Works.Selection" Color="#E3E8F5" />
+
+  <SolidColorBrush x:Key="Works.Accent" Color="#2B5FD9" />
+  <SolidColorBrush x:Key="Works.AccentHover" Color="#1F4CB8" />
+  <SolidColorBrush x:Key="Works.AccentBright" Color="#7FA6F0" />
+  <SolidColorBrush x:Key="Works.OnAccent" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.Focus" Color="#2B5FD9" />
+  <SolidColorBrush x:Key="Works.FocusOnAccent" Color="#FFFFFF" />
+
+  <SolidColorBrush x:Key="Works.TabRail" Color="#F4F4F6" />
+  <SolidColorBrush x:Key="Works.TabSurface" Color="#FBFBFC" />
+  <SolidColorBrush x:Key="Works.TabInk" Color="#3A3F49" />
+  <SolidColorBrush x:Key="Works.TabEdge" Color="#E1E3E8" />
+  <SolidColorBrush x:Key="Works.TabHover" Color="#EFF0F3" />
+  <SolidColorBrush x:Key="Works.TabActive" Color="#2B5FD9" />
+  <SolidColorBrush x:Key="Works.TabActiveEdge" Color="#CFDCF8" />
+  <SolidColorBrush x:Key="Works.TabActiveInk" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.TabPending" Color="#5A6270" />
+
+  <SolidColorBrush x:Key="Works.DarkInk" Color="#0D1014" />
+  <SolidColorBrush x:Key="Works.DarkText" Color="#E8EAEE" />
+
+  <SolidColorBrush x:Key="Works.Warn" Color="#8A5A11" />
+  <SolidColorBrush x:Key="Works.WarnTint" Color="#FFF4E0" />
+  <SolidColorBrush x:Key="Works.Blue" Color="#2B5FD9" />
+  <SolidColorBrush x:Key="Works.BlueTint" Color="#E8EEFB" />
+  <SolidColorBrush x:Key="Works.Green" Color="#1E7A46" />
+  <SolidColorBrush x:Key="Works.GreenTint" Color="#E6F4EC" />
+  <SolidColorBrush x:Key="Works.Orange" Color="#A9501F" />
+  <SolidColorBrush x:Key="Works.OrangeTint" Color="#FBEDE3" />
+  <SolidColorBrush x:Key="Works.Red" Color="#A03040" />
+  <SolidColorBrush x:Key="Works.RedTint" Color="#FAEAEC" />
+
+  <SolidColorBrush x:Key="Works.DocumentPaper" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.DocumentInk" Color="#16181D" />
+  <SolidColorBrush x:Key="Works.DocumentSecondary" Color="#4A4F58" />
+  <SolidColorBrush x:Key="Works.DocumentGridLine" Color="#E1E3E8" />
+  <SolidColorBrush x:Key="Works.DocumentFocus" Color="#2B5FD9" />
+  <SolidColorBrush x:Key="Works.DocumentSelection" Color="#3A2B5FD9" />
+</ResourceDictionary>

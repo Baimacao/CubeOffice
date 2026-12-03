@@ -1,28 +1,70 @@
 <Window x:Class="CubeOffice.App.CubeOfficeWindow"
         xmlns="http://schemas.jalium.ui/2024"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CubeOffice" Width="1280" Height="800"
+        Title="CubeOffice" Width="1360" Height="860"
         Background="{DynamicResource Works.Stage}">
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="40" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- 标签条：宽度随标题伸缩，当前标签用强调色标出 -->
-    <Border Grid.Row="0" Background="{DynamicResource Works.Rail}"
-            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1">
-      <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden"
-                    VerticalScrollBarVisibility="Disabled" Padding="8,4">
-        <StackPanel x:Name="TabStrip" Orientation="Horizontal" />
-      </ScrollViewer>
+    <!-- 1. 标题栏 -->
+    <Border Grid.Row="0" Background="{DynamicResource Works.Rail}" Padding="14,0" Height="38">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Grid.Column="0" Text="CubeOffice" FontSize="12" FontWeight="SemiBold"
+                   Foreground="{DynamicResource Works.Muted}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" x:Name="TitleText" FontSize="12"
+                   Foreground="{DynamicResource Works.Secondary}" VerticalAlignment="Center"
+                   HorizontalAlignment="Center" />
+      </Grid>
     </Border>
 
-    <!-- 文档区 -->
-    <Border Grid.Row="1" Background="{DynamicResource Works.Paper}" Margin="8">
-      <TextBlock x:Name="Placeholder" Text="CubeOffice"
-                 FontSize="26" Foreground="{DynamicResource Works.Ink}"
-                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <!-- 2. 标签条 -->
+    <Border Grid.Row="1" Background="{DynamicResource Works.TabRail}"
+            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1" Height="42">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Hidden"
+                      VerticalScrollBarVisibility="Disabled" Padding="8,5">
+          <StackPanel x:Name="TabStrip" Orientation="Horizontal" />
+        </ScrollViewer>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,10,0"
+                    VerticalAlignment="Center">
+          <Button x:Name="NewTabButton" Width="30" Height="30" Margin="2,0" Content="+" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 3. 工具条 -->
+    <Border Grid.Row="2" Background="{DynamicResource Works.Surface}"
+            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1" Height="48">
+      <StackPanel x:Name="ToolStrip" Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center" />
+    </Border>
+
+    <!-- 4. 文档区 -->
+    <Border Grid.Row="3" Background="{DynamicResource Works.Paper}" Margin="10">
+      <Grid x:Name="DocumentHost" />
+    </Border>
+
+    <!-- 5. 状态栏 -->
+    <Border Grid.Row="4" Background="{DynamicResource Works.Rail}"
+            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,1,0,0" Height="28">
+      <Grid Margin="14,0">
+        <TextBlock x:Name="StatusText" FontSize="11"
+                   Foreground="{DynamicResource Works.Muted}" VerticalAlignment="Center" />
+      </Grid>
     </Border>
   </Grid>
 </Window>

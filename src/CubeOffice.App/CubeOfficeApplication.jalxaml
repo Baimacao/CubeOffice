@@ -4,11 +4,12 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <!-- 顺序是有意义的：Works 产品主题先，CubeOffice 色板后，同键覆盖。 -->
         <ResourceDictionary Source="/Jalium.Works.Word;component/Themes/Word.jalxaml" />
         <ResourceDictionary Source="/Jalium.Works.Excel;component/Themes/Excel.jalxaml" />
         <ResourceDictionary Source="/Jalium.Works.PowerPoint;component/Themes/PowerPoint.jalxaml" />
         <ResourceDictionary Source="/Jalium.Works.Pdf;component/Themes/Pdf.jalxaml" />
-        <ResourceDictionary Source="Themes/Palette.jalxaml" />
+        <ResourceDictionary Source="Themes/Palette.Light.jalxaml" />
         <ResourceDictionary Source="Themes/Workspace.jalxaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
