@@ -154,8 +154,31 @@ CSS 那条路走不通：`CssAuthoring.AnalyzeStyleSheet` 对**任何**输入都
 对比：直接以 Excel 启动整窗只要 6.7s。所以开销在 Excel 编辑器自身的**首次布局**，
 不在切换路径上（宿主清空并单独跑完布局后，挂上去仍要 11.7s）。
 
-这是 Jalium.Works 编辑器的布局特征，界面层修不了。要等两件事之一：
-上游优化，或者我们在阶段 6「运行效率」里用虚拟化/懒加载绕开。
+堆栈抓过了（dotnet-dump collect + clrstack，在冻结期间采样），真正的位置比"布局"更具体：
+
+    List.AddWithResize
+      MultiTrigger.Attach
+        Control.ExpandTemplateContent
+          Control.ApplyTemplateCore
+            Control.OnTemplateChanged
+              Style.Apply
+                FrameworkElement.OnStyleChanged
+                  DeferredTemplateBindingExpression.Deactivate
+                    Control.ReleaseTemplateOwner
+                      Control.ClearTemplateContent      <- 来回反复
+      ScrollBar.OnVisualParentChanged
+        ...
+          XamlReader.ParseElement                    <- 逐元素解析
+
+所以这 19 秒是**模板实例化的开销**，不是布局重排：
+每个控件套用 Style 时会重新展开 ControlTemplate，而 ClearTemplateContent /
+ExpandTemplateContent 在同一条栈上反复出现，说明模板在被反复释放和重建。
+Excel 编辑器模板里控件数量大，乘起来就是十几秒。
+
+换渲染引擎（Vello）结果一样 19.0s，进一步排除了 GPU 侧。
+
+界面层修不了这一点。要等两件事之一：上游修模板展开的重复工作，
+或者我们在阶段 6 里绕开（首次创建时复用已展开的模板）。
 现在记在这里，不假装它不存在。
 
 ## 待定
