@@ -1,0 +1,188 @@
+diff --git a/src/FluentJalium/Styles/BreadcrumbBar.jalxaml b/src/FluentJalium/Styles/BreadcrumbBar.jalxaml
+index e6f3635..9888543 100644
+--- a/src/FluentJalium/Styles/BreadcrumbBar.jalxaml
++++ b/src/FluentJalium/Styles/BreadcrumbBar.jalxaml
+@@ -65,7 +65,7 @@
+         <!-- The separator. Its glyph is the value of BreadcrumbBarChevronLeftToRight (E974) written as a literal,
+              because x:String rows cannot be published here, and its size is BreadcrumbBarChevronFontSize's 12 for
+              the same reason. The RTL twin (E973) has no route at all: see the audit. -->
+-        <TextBlock Name="PART_ChevronTextBlock" Grid.Column="1" Text="&#xE974;" FontFamily="Segoe Fluent Icons"
++        <TextBlock Name="PART_ChevronTextBlock" Grid.Column="1" Text="&#xE974;" FontFamily="Segoe MDL2 Assets"
+                    FontSize="12" Padding="{ThemeResource BreadcrumbBarChevronPadding}"
+                    Foreground="{ThemeResource BreadcrumbBarNormalForegroundBrush}"
+                    VerticalAlignment="Center" HorizontalAlignment="Center" />
+@@ -107,8 +107,8 @@
+         <Button Name="PART_EllipsisButton" Grid.Column="0" Visibility="Collapsed" IsTabStop="False"
+                 Style="{StaticResource BreadcrumbBarItemInlineButtonStyle}">
+           <StackPanel Orientation="Horizontal">
+-            <TextBlock Text="&#xE712;" FontFamily="Segoe Fluent Icons" Padding="3" VerticalAlignment="Center" />
+-            <TextBlock Text="&#xE974;" FontFamily="Segoe Fluent Icons" FontSize="12"
++            <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" Padding="3" VerticalAlignment="Center" />
++            <TextBlock Text="&#xE974;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                        Padding="{ThemeResource BreadcrumbBarChevronPadding}" VerticalAlignment="Center" />
+           </StackPanel>
+         </Button>
+diff --git a/src/FluentJalium/Styles/DataGrid.jalxaml b/src/FluentJalium/Styles/DataGrid.jalxaml
+index 948b812..71853f4 100644
+--- a/src/FluentJalium/Styles/DataGrid.jalxaml
++++ b/src/FluentJalium/Styles/DataGrid.jalxaml
+@@ -151,7 +151,7 @@
+                  (Primitives/DataGridColumnHeader.cs:269-286 sets "▲"/"▼" or the empty string and the matching
+                  Visibility), so a state cell here could never win - see adaptation/00's precedence rule. What the
+                  template owns is the typeface and the size, and since the glyph the control picks is a text
+-                 character and not a Segoe Fluent Icons codepoint, the family is left to inherit. The size is the
++                 character and not a Segoe MDL2 Assets codepoint, the family is left to inherit. The size is the
+                  runtime's own CaptionFontSize (10), not upstream's 8, which was measured against a font glyph.
+                  That 10 is the projection as it stood when this row was transcribed; ROADMAP #72 moved the framework's
+                  body size to 14 and the name now answers 12. The literal stays at 10 on purpose: the row is a fitted
+diff --git a/src/FluentJalium/Styles/Navigation.jalxaml b/src/FluentJalium/Styles/Navigation.jalxaml
+index 70fd33c..aaca00c 100644
+--- a/src/FluentJalium/Styles/Navigation.jalxaml
++++ b/src/FluentJalium/Styles/Navigation.jalxaml
+@@ -21,7 +21,7 @@
+     <Setter Property="MinWidth" Value="0" />
+     <Setter Property="Background" Value="{ThemeResource NavigationViewBackButtonBackground}" />
+     <Setter Property="Foreground" Value="{ThemeResource NavigationViewItemForeground}" />
+-    <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
++    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+     <Setter Property="FontSize" Value="16" />
+     <Setter Property="Height" Value="36" />
+     <Setter Property="Width" Value="40" />
+@@ -35,7 +35,7 @@
+       <ControlTemplate TargetType="Button">
+         <Border Name="RootGrid" Shape="RoundedRectangle" Background="{TemplateBinding Background}"
+                 CornerRadius="{TemplateBinding CornerRadius}">
+-          <FontIcon Name="BackGlyph" Glyph="&#xE72B;" FontFamily="Segoe Fluent Icons"
++          <FontIcon Name="BackGlyph" Glyph="&#xE72B;" FontFamily="Segoe MDL2 Assets"
+                     FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"
+                     Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+         </Border>
+diff --git a/src/FluentJalium/Styles/PersonPicture.jalxaml b/src/FluentJalium/Styles/PersonPicture.jalxaml
+index b31d672..2921e46 100644
+--- a/src/FluentJalium/Styles/PersonPicture.jalxaml
++++ b/src/FluentJalium/Styles/PersonPicture.jalxaml
+@@ -27,7 +27,7 @@
+        - TextLineBounds="Tight" and IsTextScaleFactorEnabled="False" (:66, :71) are dropped: neither member exists on
+          this runtime's TextBlock. FontWeight is kept everywhere upstream writes it except on the badge FontIcon
+          (:73), which declares no FontWeight at all;
+-       - SymbolThemeFontFamily does not exist here, so the two symbol-font sites spell "Segoe Fluent Icons", which is
++       - SymbolThemeFontFamily does not exist here, so the two symbol-font sites spell "Segoe MDL2 Assets", which is
+          this repo's convention for the glyph font;
+        - the initials TextBlock's Text is written by the control rather than bound to TemplateSettings.ActualInitials
+          (:66). The property is still published - it is the value the control computed, readable by a host and by
+@@ -92,18 +92,18 @@
+                    AccessibilityView. The control writes Glyph. -->
+               <FontIcon Name="BadgeGlyphIcon"
+                         Foreground="{ThemeResource PersonPictureEllipseBadgeForegroundThemeBrush}"
+-                        FontFamily="Segoe Fluent Icons" VerticalAlignment="Center" HorizontalAlignment="Center" />
++                        FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" HorizontalAlignment="Center" />
+             </Grid>
+           </Grid>
+           <ControlTemplate.Triggers>
+             <!-- CommonStates Group (:37-43) -->
+             <Trigger Property="DisplayState" Value="Group">
+-              <Setter TargetName="InitialsTextBlock" Property="FontFamily" Value="Segoe Fluent Icons" />
++              <Setter TargetName="InitialsTextBlock" Property="FontFamily" Value="Segoe MDL2 Assets" />
+             </Trigger>
+             <!-- CommonStates NoPhotoOrInitials (:29-35). Upstream also writes the glyph text here; the control
+                  writes it, so it survives a template that has no trigger at all. -->
+             <Trigger Property="DisplayState" Value="NoPhotoOrInitials">
+-              <Setter TargetName="InitialsTextBlock" Property="FontFamily" Value="Segoe Fluent Icons" />
++              <Setter TargetName="InitialsTextBlock" Property="FontFamily" Value="Segoe MDL2 Assets" />
+             </Trigger>
+           </ControlTemplate.Triggers>
+         </ControlTemplate>
+diff --git a/src/FluentJalium/Styles/RatingControl.jalxaml b/src/FluentJalium/Styles/RatingControl.jalxaml
+index 66999ef..9a2d832 100644
+--- a/src/FluentJalium/Styles/RatingControl.jalxaml
++++ b/src/FluentJalium/Styles/RatingControl.jalxaml
+@@ -12,7 +12,7 @@
+          caption brush is the control's resting Foreground because the foreground layer only ever shows in a state,
+          and every state that can show it has a trigger below. -->
+     <Setter Property="Foreground" Value="{ThemeResource RatingControlCaptionForeground}" />
+-    <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
++    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+     <Setter Property="ItemInfo" Value="{ThemeResource MUX_RatingControlDefaultFontInfo}" />
+     <!-- Three setters at :7, :15 and :16 are not written because this runtime declares no such member, and an
+          attribute it does not know is dropped in silence rather than rejected: UseSystemFocusVisuals,
+diff --git a/src/FluentJalium/Styles/SplitView.jalxaml b/src/FluentJalium/Styles/SplitView.jalxaml
+index 7741ea9..4b6d6cc 100644
+--- a/src/FluentJalium/Styles/SplitView.jalxaml
++++ b/src/FluentJalium/Styles/SplitView.jalxaml
+@@ -40,7 +40,7 @@
+               <ContentPresenter x:Name="PART_PanePresenter" HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Stretch" />
+               <Button x:Name="PART_CloseButton" Grid.Row="1" Content="&#xE8BB;"
+-                      FontFamily="Segoe Fluent Icons" FontSize="16"
++                      FontFamily="Segoe MDL2 Assets" FontSize="16"
+                       Background="{ThemeResource SubtleFillColorTransparentBrush}"
+                       Foreground="{TemplateBinding Foreground}" BorderThickness="0" Padding="0"
+                       CornerRadius="{StaticResource ControlCornerRadius}" MinWidth="0" MinHeight="0"
+diff --git a/src/FluentJalium/Styles/Surfaces.jalxaml b/src/FluentJalium/Styles/Surfaces.jalxaml
+index 1a63c3f..797f2ad 100644
+--- a/src/FluentJalium/Styles/Surfaces.jalxaml
++++ b/src/FluentJalium/Styles/Surfaces.jalxaml
+@@ -187,13 +187,13 @@
+               <RowDefinition Height="Auto" />
+               <RowDefinition Height="Auto" />
+             </Grid.RowDefinitions>
+-            <!-- Upstream draws the icon as two Segoe Fluent Icons glyphs - a filled circle (F136) under a mark
++            <!-- Upstream draws the icon as two Segoe MDL2 Assets glyphs - a filled circle (F136) under a mark
+                  (F13F / F13D / F13C / F13E). The circle becomes an Ellipse here because the glyph is a shape we
+                  can drive from a token, and the mark stays a glyph so its codepoints stay upstream's. -->
+             <Grid Name="IconArea" Visibility="Collapsed" VerticalAlignment="Top" Margin="{ThemeResource InfoBarIconMargin}">
+               <Ellipse Name="IconBackground" Width="16" Height="16" VerticalAlignment="Top"
+                        Fill="{ThemeResource InfoBarInformationalSeverityIconBackground}" />
+-              <TextBlock Name="IconGlyph" Width="16" Height="16" Text="&#xF13F;" FontFamily="Segoe Fluent Icons"
++              <TextBlock Name="IconGlyph" Width="16" Height="16" Text="&#xF13F;" FontFamily="Segoe MDL2 Assets"
+                          FontSize="16" TextAlignment="Center" VerticalAlignment="Top"
+                          Foreground="{ThemeResource InfoBarInformationalSeverityIconForeground}" />
+             </Grid>
+diff --git a/src/FluentJalium/Styles/TabView.jalxaml b/src/FluentJalium/Styles/TabView.jalxaml
+index 183a619..0f8ae7e 100644
+--- a/src/FluentJalium/Styles/TabView.jalxaml
++++ b/src/FluentJalium/Styles/TabView.jalxaml
+@@ -17,7 +17,7 @@
+     <Setter Property="BorderThickness" Value="{ThemeResource TabViewButtonBorderThickness}" />
+     <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+     <Setter Property="FontSize" Value="12" />
+-    <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
++    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+     <Setter Property="Width" Value="32" />
+     <Setter Property="Height" Value="24" />
+     <!-- MinHeight is not upstream's row, it is this runtime's: a Button whose Height this style sets still
+@@ -50,7 +50,7 @@
+     <Setter Property="BorderThickness" Value="{ThemeResource TabViewItemHeaderCloseButtonBorderThickness}" />
+     <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+     <Setter Property="FontSize" Value="12" />
+-    <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
++    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+     <Setter Property="Width" Value="32" />
+     <Setter Property="Height" Value="24" />
+     <Setter Property="MinHeight" Value="0" />
+diff --git a/src/FluentJalium/ThemeResources/RatingControl.jalxaml b/src/FluentJalium/ThemeResources/RatingControl.jalxaml
+index b748c63..a7bd11c 100644
+--- a/src/FluentJalium/ThemeResources/RatingControl.jalxaml
++++ b/src/FluentJalium/ThemeResources/RatingControl.jalxaml
+@@ -30,7 +30,7 @@
+   <!-- The four item templates upstream's code looks up by name and casts without a null check
+        (RatingControl.cpp:395-410). Three differences from the checked lines, all forced:
+          - FontSize is the literal 32 (RatingControlFontSizeForRendering, an unpublishable x:Double row);
+-         - the symbol font family is the literal "Segoe Fluent Icons": this palette has no SymbolThemeFontFamily
++         - the symbol font family is the literal "Segoe MDL2 Assets": this palette has no SymbolThemeFontFamily
+            key at all, which is how the BreadcrumbBar and TeachingTip glyphs are already written here.
+          - the -8,-8,0,0 margins are not here. Upstream's own comment says what they are for ("-8, -8 are to
+            compensate for the default scale down"): its items are composition-scaled to 0.5 by
+@@ -42,10 +42,10 @@
+        The image pair is transcribed with no Foreground to carry: upstream's Image rows have none either. -->
+   <DataTemplate x:Key="BackgroundGlyphDefaultTemplate">
+     <TextBlock Foreground="{ThemeResource RatingControlUnselectedForeground}" FontSize="32" Text="&#xE734;"
+-               FontFamily="Segoe Fluent Icons" />
++               FontFamily="Segoe MDL2 Assets" />
+   </DataTemplate>
+   <DataTemplate x:Key="ForegroundGlyphDefaultTemplate">
+-    <TextBlock FontSize="32" Text="&#xE735;" FontFamily="Segoe Fluent Icons" />
++    <TextBlock FontSize="32" Text="&#xE735;" FontFamily="Segoe MDL2 Assets" />
+   </DataTemplate>
+   <DataTemplate x:Key="BackgroundImageDefaultTemplate">
+     <Image />
