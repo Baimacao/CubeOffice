@@ -68,6 +68,49 @@ Foundation.jalxaml 的 57 个 `Works.*` 色键，由 `Themes/Palette.Light.jalxa
 2. CSS 不匹配 `ControlTemplate` 内部部件，`IncludeTemplateParts` 是空开关。
 3. 层叠上 `ParentTemplateTrigger` / `ParentTemplate` 永远压过 CSS。
 
+## 色板怎么定（2026-12-03 实测）
+
+### 一套词表，不造第二套
+
+外壳和文档区共用 `Works.*` 那 43 个画刷键。曾经建过一套 `Astra.*` 并行色板，结果是同一个"机身色"
+存在两个键里、改一个忘一个，启动直接抛 `KeyNotFoundException`。现在只有一张表：
+`CubeOfficeApplication.ShellPlaceholders`（CSS 占位符 → Works 键）和 `ShellTokens`（Works 键 → FluentJalium 令牌）。
+
+### 面的层级：从远到近
+
+两个主题的排法一样，只是整体压暗/提亮。数字是实测的相对亮度（相对亮度，不是 HEX 排序）。
+
+| 层 | 浅色 | 深色 | 浅色 L | 深色 L |
+| --- | --- | --- | --- | --- |
+| Stage（画布） | `#E4E7EC` | `#0F1115` | 0.797 | 0.0056 |
+| Rail（标题栏/标签条/状态栏） | `#EFF1F4` | `#17191F` | 0.878 | 0.0098 |
+| Surface（次级工具栏） | `#F8F9FB` | `#1B1E25` | 0.947 | 0.0130 |
+| Paper（主工具栏 + 选中标签 + 页面带） | `#FFFFFF` | `#22262E` | 1.000 | 0.0192 |
+| DocumentPaper（纸张） | `#FFFFFF` | `#2B303A` | 1.000 | 0.0293 |
+
+两条硬约束：
+
+1. **选中的标签必须和它下面的页面带同色**（都取 `Works.Paper`）。视觉上连成一片，
+   读者一眼看出"这个文档归这条工具栏管"。实测浅色和深色都成立。
+2. **DocumentPaper 必须是纸张那一侧最亮的层**。深色下也一样。之前深色下纸面比工具栏还暗，
+   文档看着像陷进桌子里。
+
+### 正文颜色不是 CSS，是代码
+
+`WordEditor.cs` 里正文的颜色原本写死 `#1B2921`。模板层改主题碰不到它，深色下就成了深底深字。
+改成 `flow.SetResourceReference(TextElement.ForegroundProperty, "Works.DocumentInk")`，
+取不到键才退回上游那个绿黑（`TryFindResource` 判空）。这样它才跟着主题走。
+
+实测对比度：浅色 17.8:1，深色 11.0:1，都远高于 WCAG AA 的 4.5:1。
+
+### 补丁 0003
+
+`Word.jalxaml` / `Pdf.jalxaml` 里纸张写死 `White`、正文写死 `#1B2921`，
+而 `Works.DocumentPaper` / `Works.DocumentInk` / `Works.DocumentSelection` 这几个键
+定义了却没有任何地方消费。补丁把这几处换成动态资源引用，颜色才算真的能被主题控制。
+
+补丁脚本按 diff 里的路径决定打到哪个 submodule：动到 `src/Jalium.Works.*` 的进 Works，其余进 FluentJalium。
+
 ## 待定
 
 - 外壳用 `FluentTabView` 还是继续自己拼 Button？前者拿到完整 Fluent 行为，后者可控但重复造轮子。

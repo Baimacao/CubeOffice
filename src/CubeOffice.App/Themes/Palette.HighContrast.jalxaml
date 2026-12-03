@@ -1,12 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.jalium.ui/2024"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--
-    CubeOffice 高对比色板。键名与 Foundation.jalxaml 一致，合并顺序在 Works 产品主题之后。
-    取值参照 Windows 高对比主题：纯黑底、纯白字、单色强调。
-    高对比下不追求好看，追求可读和可辨。
+    CubeOffice 高对比色板。层级规则见 Palette.Light.jalxaml，
+    但高对比下灰阶不可信，四档全压成纯黑，层次只靠 1px 纯白分隔线给出。
+    唯一允许的颜色是强调黄，只出现在"当前选中"和焦点上。
   -->
   <SolidColorBrush x:Key="Works.Paper" Color="#000000" />
-  <SolidColorBrush x:Key="Works.Surface" Color="#0A0A0A" />
+  <SolidColorBrush x:Key="Works.Surface" Color="#000000" />
   <SolidColorBrush x:Key="Works.Rail" Color="#000000" />
   <SolidColorBrush x:Key="Works.Stage" Color="#000000" />
   <SolidColorBrush x:Key="Works.Ink" Color="#FFFFFF" />
@@ -14,7 +14,7 @@
   <SolidColorBrush x:Key="Works.Muted" Color="#D8D8D8" />
   <SolidColorBrush x:Key="Works.Line" Color="#A5A5A5" />
   <SolidColorBrush x:Key="Works.Hover" Color="#1A1A1A" />
-  <SolidColorBrush x:Key="Works.Selection" Color="#364458" />
+  <SolidColorBrush x:Key="Works.Selection" Color="#4A4200" />
 
   <SolidColorBrush x:Key="Works.Accent" Color="#FFEB68" />
   <SolidColorBrush x:Key="Works.AccentHover" Color="#FFF29D" />
@@ -24,10 +24,10 @@
   <SolidColorBrush x:Key="Works.FocusOnAccent" Color="#131300" />
 
   <SolidColorBrush x:Key="Works.TabRail" Color="#000000" />
-  <SolidColorBrush x:Key="Works.TabSurface" Color="#0A0A0A" />
+  <SolidColorBrush x:Key="Works.TabSurface" Color="#000000" />
   <SolidColorBrush x:Key="Works.TabInk" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Works.TabEdge" Color="#A5A5A5" />
-  <SolidColorBrush x:Key="Works.TabHover" Color="#383838" />
+  <SolidColorBrush x:Key="Works.TabHover" Color="#1A1A1A" />
   <SolidColorBrush x:Key="Works.TabActive" Color="#FFEB68" />
   <SolidColorBrush x:Key="Works.TabActiveEdge" Color="#FFF29D" />
   <SolidColorBrush x:Key="Works.TabActiveInk" Color="#131300" />
@@ -53,4 +53,5 @@
   <SolidColorBrush x:Key="Works.DocumentGridLine" Color="#A5A5A5" />
   <SolidColorBrush x:Key="Works.DocumentFocus" Color="#FFEB68" />
   <SolidColorBrush x:Key="Works.DocumentSelection" Color="#66464358" />
+
 </ResourceDictionary>

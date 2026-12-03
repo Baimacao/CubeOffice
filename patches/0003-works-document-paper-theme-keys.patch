@@ -1,0 +1,68 @@
+diff --git a/src/Jalium.Works.Pdf/Themes/Pdf.jalxaml b/src/Jalium.Works.Pdf/Themes/Pdf.jalxaml
+index 846f403..e56e3a0 100644
+--- a/src/Jalium.Works.Pdf/Themes/Pdf.jalxaml
++++ b/src/Jalium.Works.Pdf/Themes/Pdf.jalxaml
+@@ -977,7 +977,7 @@
+             <Grid>
+               <ScrollViewer x:Name="PART_PdfScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                 <Grid Margin="22,23,22,25">
+-                  <Border Background="White" BorderBrush="#D0DAD1" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top">
++                  <Border Background="{DynamicResource Works.DocumentPaper}" BorderBrush="{DynamicResource Works.DocumentGridLine}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top">
+                     <Grid ClipToBounds="True">
+                       <Image x:Name="PART_PdfImage" Source="{Binding PageImage}" Width="{Binding PageWidth}" Height="{Binding PageHeight}" Stretch="Uniform"
+                              automation:AutomationProperties.Name="PDF 页面预览" />
+diff --git a/src/Jalium.Works.Word/Controls/WordEditor.cs b/src/Jalium.Works.Word/Controls/WordEditor.cs
+index 2427290..53ac500 100644
+--- a/src/Jalium.Works.Word/Controls/WordEditor.cs
++++ b/src/Jalium.Works.Word/Controls/WordEditor.cs
+@@ -260,8 +260,12 @@ public partial class WordEditor : DocumentPane
+         {
+             var flow = new FlowDocument
+             {
+-                FontFamily = new FontFamily("Segoe UI"), Foreground = UiState.Brush("#1B2921"), FontSize = 11.5 * DipsPerPoint, PagePadding = new Thickness(0)
++                FontFamily = new FontFamily("Segoe UI"), FontSize = 11.5 * DipsPerPoint, PagePadding = new Thickness(0)
+             };
++            // 正文颜色必须订阅主题键，不能写死。素材照抄上游的 #1B2921 会在这里变成深底深字，
++            // 改主题时整篇正文一起看不见。取不到键时才退回上游那个绿黑。
++            if (TryFindResource("Works.DocumentInk") is null) flow.Foreground = UiState.Brush("#1B2921");
++            else flow.SetResourceReference(TextElement.ForegroundProperty, "Works.DocumentInk");
+             var markers = TextNumbering.Resolve(document);
+             var styles = new TextStyleResolver(document.Styles);
+             var projected = new Dictionary<Guid, Paragraph>();
+diff --git a/src/Jalium.Works.Word/Themes/Word.jalxaml b/src/Jalium.Works.Word/Themes/Word.jalxaml
+index f6c4317..0a36e7a 100644
+--- a/src/Jalium.Works.Word/Themes/Word.jalxaml
++++ b/src/Jalium.Works.Word/Themes/Word.jalxaml
+@@ -2224,19 +2224,19 @@
+             </Border>
+             <ScrollViewer x:Name="PART_TextScroll" Background="{DynamicResource Works.Stage}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+               <Grid Margin="28,24,28,28">
+-                <Border x:Name="PART_Paper" Margin="0,0,0,2" Background="White" BorderBrush="#CFD9D1" BorderThickness="1"
++                <Border x:Name="PART_Paper" Margin="0,0,0,2" Background="{DynamicResource Works.DocumentPaper}" BorderBrush="{DynamicResource Works.DocumentGridLine}" BorderThickness="1"
+                         Width="{TemplateBinding PaperWidth}" MinHeight="{TemplateBinding PaperHeight}" Padding="{TemplateBinding PaperPadding}"
+                         HorizontalAlignment="Center" VerticalAlignment="Top">
+                   <Grid ClipToBounds="True">
+-                    <works:WordTextCanvas x:Name="PART_Text" AllowDrop="True" AcceptsTab="True" automation:AutomationProperties.Name="文字正文" Background="White" Foreground="#1B2921" BorderThickness="0" Padding="0"
+-                                 FontFamily="Segoe UI" FontSize="15.33" SelectionBrush="#BFDCC8" CaretBrush="#172922"
++                    <works:WordTextCanvas x:Name="PART_Text" AllowDrop="True" AcceptsTab="True" automation:AutomationProperties.Name="文字正文" Background="{DynamicResource Works.DocumentPaper}" Foreground="{DynamicResource Works.DocumentInk}" BorderThickness="0" Padding="0"
++                                 FontFamily="Segoe UI" FontSize="15.33" SelectionBrush="{DynamicResource Works.DocumentSelection}" CaretBrush="{DynamicResource Works.DocumentInk}"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" />
+                     <Canvas x:Name="PART_CellEditorLayer">
+                       <works:WordTextCanvas x:Name="PART_CellEditor" Visibility="Collapsed" FontFamily="Segoe UI" FontSize="14.33"
+                                    automation:AutomationProperties.Name="正文表格单元格"
+                                    Background="{DynamicResource Works.Surface}" Foreground="{DynamicResource Works.Ink}"
+                                    BorderBrush="{DynamicResource Works.Accent}" BorderThickness="1.4" CornerRadius="1"
+-                                   SelectionBrush="#BFDCC8" CaretBrush="#172922" AcceptsReturn="True"
++                                   SelectionBrush="{DynamicResource Works.DocumentSelection}" CaretBrush="{DynamicResource Works.DocumentInk}" AcceptsReturn="True"
+                                    HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" />
+                     </Canvas>
+                   </Grid>
+@@ -2542,7 +2542,7 @@
+           <ScrollViewer Grid.Row="1" x:Name="PART_PageScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+             <Grid Margin="24,20,24,24">
+               <Border HorizontalAlignment="Center" VerticalAlignment="Top" BorderBrush="{DynamicResource Works.Line}"
+-                      BorderThickness="1" Background="White" Visibility="{Binding ImageVisibility}">
++                      BorderThickness="1" Background="{DynamicResource Works.DocumentPaper}" Visibility="{Binding ImageVisibility}">
+                 <Image x:Name="PART_PageImage" Source="{Binding PageImage}" Width="{Binding PageWidth}" Height="{Binding PageHeight}" Stretch="Uniform"
+                        automation:AutomationProperties.Name="{Binding PageLabel}" />
+               </Border>

@@ -2,7 +2,6 @@
         xmlns="http://schemas.jalium.ui/2024"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fl="clr-namespace:FluentJalium.Controls;assembly=FluentJalium"
-        xmlns:fln="clr-namespace:FluentJalium.Controls.Navigation;assembly=FluentJalium"
         xmlns:prim="clr-namespace:Jalium.UI.Controls.Primitives;assembly=Jalium.UI.Managed"
         Title="CubeOffice" Width="1360" Height="860"
         Background="{DynamicResource Works.Stage}"
@@ -18,26 +17,31 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- 1. 标题栏：用自己的 TitleBar 替代系统标题栏，与界面同一套配色和字体 -->
-    <TitleBar Grid.Row="0" x:Name="AppTitleBar" Height="40"
+    <!-- 1. 标题栏。与标签条同一底色（Works.Rail），只靠 1px 线分开：
+            它们是同一圈"机身"，分成两个色块会让窗口顶部看起来像两种材料拼的。
+            显式给 Background 而不靠 FluentJalium 的 TitleBarBackground 令牌，
+            因为那个令牌指向 WinUI 的 #202020，和我们的机身不同一个体系。 -->
+    <TitleBar Grid.Row="0" x:Name="AppTitleBar" Height="38"
               IsShowTitle="True" Title="CubeOffice"
               Background="{DynamicResource Works.Rail}"
               BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1"
               Padding="14,0,8,0" FontSize="13" FontWeight="SemiBold"
               Foreground="{DynamicResource Works.Ink}" />
 
-    <!-- 2. 标签条：FluentTabView 自己管标签容器、关闭按钮、加号按钮与选中指示器 -->
-    <fl:FluentTabView Grid.Row="1" x:Name="TabView" Height="44"
+    <!-- 2. 标签条。容器、关闭按钮、加号与选中指示器都由 FluentTabView 的模板负责。
+             底色同样是机身色：标签条不是一个独立面板，是机身的一段。 -->
+    <fl:FluentTabView Grid.Row="1" x:Name="TabView" Height="42"
+                      Background="{DynamicResource Works.Rail}"
                       IsAddButtonVisible="True" />
-    <!-- 3. 页面与命令都在编辑器工具栏里。宿主不再重复一套，
-         否则同一个「开始／插入／页面／审阅」会出现两次，而且点上面那条没反应。 -->
-    <!-- 4. 文档区 -->
-    <Border Grid.Row="2" Background="{DynamicResource Works.Paper}" Margin="10">
-      <Grid x:Name="DocumentHost" />
-    </Border>
 
-    <!-- 5. 状态栏：StatusBar 在 FluentJalium 的 BaseControls 里有隐式样式，
-         但条目必须是 StatusBarItem，直接塞字符串拿不到 AstraStatusBarItemStyle -->
-    <StatusBar Grid.Row="3" x:Name="StatusBar" Height="28" />
+    <!-- 3. 文档区。编辑器自带工具栏（页面带 + 格式带），宿主不再重复一套，
+             否则同一个「开始／插入／页面／审阅」会出现两次而且上面那条点不动。
+             这里不画底色，露出 Window 的 Works.Stage 当画布。 -->
+    <Grid Grid.Row="2" x:Name="DocumentHost" />
+
+    <!-- 4. 状态栏。条目必须是 StatusBarItem，直接塞字符串拿不到它的样式。 -->
+    <StatusBar Grid.Row="3" x:Name="StatusBar" Height="26"
+               Background="{DynamicResource Works.Rail}"
+               BorderBrush="{DynamicResource Works.Line}" />
   </Grid>
 </Window>
