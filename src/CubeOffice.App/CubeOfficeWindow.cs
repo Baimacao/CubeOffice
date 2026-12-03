@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using CubeOffice.Core;
 using FluentJalium.Controls;
+using FluentJalium.Controls.Navigation;
 using Jalium.UI;
 using Jalium.UI.Controls;
 using Jalium.UI.Input;
@@ -36,7 +37,7 @@ public partial class CubeOfficeWindow : Window
         WireTabView();
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
-        BuildToolStrip();
+        BuildPageSelector();
         RebuildTabStrip();
         ShowActiveDocument();
     }
@@ -165,21 +166,14 @@ public partial class CubeOfficeWindow : Window
         });
     }
 
-    private void BuildToolStrip()
+    /// <summary>页面切换交给 FluentSelectorBar，选中指示器由它的模板绘制。</summary>
+    private void BuildPageSelector()
     {
-        ToolStrip.Children.Clear();
-        foreach (var label in new[] { "开始", "插入", "页面", "审阅", "视图" })
-        {
-            // 尺寸和颜色全部交给 .toolbar-label，这里不设本地值。
-            // 本地值优先级最高，设了 CSS 就盖不过（实测结论，见 docs/UI-LAYERING.md）。
-            var caption = new TextBlock
-            {
-                Text = label,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Jalium.UI.Styling.Css.SetClass(caption, "toolbar-label");
-            ToolStrip.Children.Add(caption);
-        }
+        PageSelector.Items.Clear();
+        foreach (var name in new[] { "开始", "插入", "页面", "审阅", "视图" })
+            PageSelector.Items.Add(new FluentSelectorBarItem { Text = name });
+
+        PageSelector.SelectedItem = PageSelector.Items.Count > 0 ? PageSelector.Items[0] : null;
     }
 
     private void RebuildTabStrip()
