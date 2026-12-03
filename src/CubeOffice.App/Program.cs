@@ -22,6 +22,7 @@ internal static class Program
         // 启动时把 Works 那 57 个色键也装上。之前只装了 FluentJalium 那半边，
         // Works 一直用上游默认的绿色调，切换主题时两边会不同步。
         application.ApplyStartupAppearance();
+        application.VerifyMotionTokens();
 
         var window = new CubeOfficeWindow(args);
         application.MainWindow = window;

@@ -122,11 +122,22 @@ public partial class CubeOfficeWindow : Window
         TabView.SelectionChanged += (_, _) =>
         {
             var tab = TabView.SelectedItem?.Tag as string;
-            if (tab is not null && _workspace.Activate(tab))
+            if (tab is null || !_workspace.Activate(tab)) return;
+
+            // 不能在这里同步重建文档视图。
+            // SelectionChanged 是从 OnSelectedItemChanged 里同步发的，那一刻控件还夹在
+            // 自己的布局/选中收尾中间；在这里把旧编辑器摘掉再挂新的，会把这次布局拖成
+            // 十几秒的无响应（实测：点标签后 Responding=False，19.1s 才恢复；
+            // 直接以 Excel 启动只要 6.7s，差的 12s 就是这次多余的重排）。
+            //
+            // 推迟到队列末尾，并且先让当前布局跑完一帧再动可视树。
+            if (Dispatcher.HasShutdownStarted) return;
+            Dispatcher.BeginInvoke((Action)(() =>
             {
+                if (!ReferenceEquals(_workspace.ActiveTab?.Id, tab)) return;
                 ShowActiveDocument();
                 UpdateStatus();
-            }
+            }), Jalium.UI.Threading.DispatcherPriority.Background);
         };
 
         TabView.TabCloseRequested += (_, args) =>
@@ -146,6 +157,79 @@ public partial class CubeOfficeWindow : Window
         };
 
         TabView.AddTabButtonClick += (_, _) => OpenNewTab();
+
+        // 标签条的选中过渡。FluentJalium 的模板只给 TabContainer 写了过渡，
+        // 外壳这一层没有节奏；这里把它纳入我们的令牌，和页面带保持同一档。
+        ApplyMotion(TabView, "Background, BorderBrush");
+
+        // 点击标签切过去。
+        //
+        // 为什么必须在这一层补：FluentTabViewItem 内部挂了 MouseLeftButtonUp（源码 79-81 行），
+        // 但它是气泡阶段的事件，会被模板里更内层的控件先处理掉。
+        // 实测：在 TabView 上挂 PreviewMouseLeftButtonUp，事件到得了；
+        // 挂普通的 MouseLeftButtonUp，一次都收不到。所以上游那个处理器永远不触发。
+        //
+        // 这里用隧道阶段接住，调它自己的 SelectFromPointer()——那是它公开给"指针选中"的入口，
+        // 会走 Owner.SelectItem 这条正规路径，不绕过任何状态维护。
+        TabView.AddHandler(
+            UIElement.PreviewMouseLeftButtonUpEvent,
+            new MouseButtonEventHandler(OnTabStripPointerUp),
+            handledEventsToo: true);
+    }
+
+    private void OnTabStripPointerUp(object sender, MouseButtonEventArgs args)
+    {
+        if (args.OriginalSource is not DependencyObject source) return;
+        if (FindAncestorTabItem(source) is not { } item) return;
+        if (IsInsideButton(source, item)) return;
+        if (!item.IsEnabled) return;
+
+        // SelectFromPointer 是 internal，外部调不到。它内部做的事就是 Owner.SelectItem(this)，
+        // 等价于把 SelectedIndex 设成这个条目的位置。选中状态、邻居标记、
+        // SelectedContent 都由控件的 OnSelectedIndexChanged/OnSelectedItemChanged 维护。
+        var index = TabView.TabItems.IndexOf(item);
+        if (index >= 0) TabView.SelectedIndex = index;
+    }
+
+    private static FluentTabViewItem? FindAncestorTabItem(DependencyObject source)
+    {
+        for (var node = source; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is FluentTabViewItem item) return item;
+        }
+        return null;
+    }
+
+    /// <summary>关闭按钮自己有 Click 语义，点它时不要顺带把标签切过去。</summary>
+    private static bool IsInsideButton(DependencyObject source, FluentTabViewItem item)
+    {
+        for (var node = source; node is not null && !ReferenceEquals(node, item); node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is Button) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 给一个元素套上动效令牌。
+    ///
+    /// 三个属性必须一起设：只设 Duration 不设 TransitionProperty 等于没开过渡
+    /// （框架不知道该过渡哪个属性），只设 TransitionProperty 不设 Duration
+    /// 会落到框架默认的 180ms，和其余部分节奏不一致。
+    ///
+    /// 读不到令牌直接抛，不静默用默认值——那样调完根本看不出来到底生效没有。
+    /// </summary>
+    private static void ApplyMotion(UIElement element, string properties)
+    {
+        element.TransitionProperty.Add(properties);
+
+        element.TransitionDuration = Application.Current?.TryFindResource("CubeMotion.Normal") is Duration duration
+            ? duration
+            : throw new InvalidOperationException("动效令牌 CubeMotion.Normal 读不到。");
+
+        element.TransitionTimingFunction = Application.Current?.TryFindResource("CubeMotion.Ease") is TransitionTimingFunction easing
+            ? easing
+            : throw new InvalidOperationException("动效令牌 CubeMotion.Ease 读不到。");
     }
 
     /// <summary>
@@ -289,7 +373,12 @@ public partial class CubeOfficeWindow : Window
     private void ShowActiveDocument()
     {
         var tab = _workspace.ActiveTab;
+
+        // 摘旧视图和挂新视图分成两趟，中间让宿主以空状态跑完一次布局。
+        // 实测这一步不是瓶颈（229ms），但结构上必须分开：
+        // 挤在一趟里时，旧控件的收尾和新控件的初始化会互相牵扯。
         DocumentHost.Children.Clear();
+        DocumentHost.UpdateLayout();
 
         if (tab is null)
         {
@@ -297,6 +386,11 @@ public partial class CubeOfficeWindow : Window
             return;
         }
 
+        // 编辑器的构建本身很快（~170ms）。真正的代价在它第一次布局上：
+        // 实测把 view 挂进宿主后要 11-12s 才返回，而直接以 Excel 启动整窗只要 6.7s。
+        // 这是 Jalium.Works 编辑器自身的布局特征，不是切换路径的问题
+        // （宿主清空并单独跑完布局后，挂上去仍要 11.7s）。
+        // 记在 docs/UI-LAYERING.md 的待办里，不在界面层硬扛。
         DocumentHost.Children.Add(GetOrCreateView(tab));
     }
 

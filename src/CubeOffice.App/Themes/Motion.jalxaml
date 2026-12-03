@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.jalium.ui/2024"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    CubeOffice 动效令牌。
+
+    为什么是这套形状：Jalium 的 UIElement 只发布三个可动画旋钮——
+    TransitionProperty（要过渡哪些属性，字符串集合）、TransitionDuration（Duration）、
+    TransitionTimingFunction（五档枚举）。它没有关键帧播放器，也没有样条曲线，
+    所以令牌只能是"时长 + 缓动档 + 属性名"，写成别的形状落不到任何属性上。
+
+    FluentJalium 自己的 22 处过渡就是这么写的（TransitionDuration 读 ThemeResource，
+    4 处缓动用 Recommended）。这里沿用同一套，不另造一套。
+
+    时长取 WinUI 的四个设计值：
+      Fast     83ms   悬停、按下这种"手指底下立刻要看到反应"的
+      Normal   167ms  大多数状态变化
+      Slow     250ms  展开、收起这类有体积变化的
+      Slower   333ms  跨层级的位移（面板进出）
+
+    缓动：Recommended 是 WinUI 的默认曲线（快出慢收），需要匀速推进的地方才用 Linear。
+
+    这四个数是启动自检会逐个读回比对的，见 CubeOfficeApplication.VerifyMotionTokens。
+    改这里必须同时改那边的期望值，否则启动直接抛——这是故意的。
+  -->
+  <Duration x:Key="CubeMotion.Fast">00:00:00.083</Duration>
+  <Duration x:Key="CubeMotion.Normal">00:00:00.167</Duration>
+  <Duration x:Key="CubeMotion.Slow">00:00:00.250</Duration>
+  <Duration x:Key="CubeMotion.Slower">00:00:00.333</Duration>
+
+  <TransitionTimingFunction x:Key="CubeMotion.Ease">Recommended</TransitionTimingFunction>
+  <TransitionTimingFunction x:Key="CubeMotion.Linear">Linear</TransitionTimingFunction>
+</ResourceDictionary>

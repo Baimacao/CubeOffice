@@ -15,6 +15,8 @@
         <ResourceDictionary Source="Themes/Palette.Light.jalxaml" />
         <ResourceDictionary Source="Themes/Palette.Dark.jalxaml" />
         <ResourceDictionary Source="Themes/Palette.HighContrast.jalxaml" />
+        <!-- 动效令牌。放最后：它只发布自己的键，不覆盖别人的。 -->
+        <ResourceDictionary Source="Themes/Motion.jalxaml" />
         <ResourceDictionary Source="Themes/Workspace.jalxaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

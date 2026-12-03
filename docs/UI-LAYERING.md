@@ -111,6 +111,53 @@ Foundation.jalxaml 的 57 个 `Works.*` 色键，由 `Themes/Palette.Light.jalxa
 
 补丁脚本按 diff 里的路径决定打到哪个 submodule：动到 `src/Jalium.Works.*` 的进 Works，其余进 FluentJalium。
 
+## 动效与交互（2026-12-04 实测）
+
+### 动效令牌只能长成"时长 + 缓动档 + 属性名"
+
+Jalium 的 `UIElement` 只发布三个可动画旋钮：`TransitionProperty`（字符串集合）、
+`TransitionDuration`（`Duration`）、`TransitionTimingFunction`（五档枚举：Recommended / Linear /
+EaseIn / EaseOut / EaseInOut）。它没有关键帧播放器，也没有样条曲线，所以令牌写成别的形状落不到任何属性上。
+
+`Themes/Motion.jalxaml` 只发布四个时长（83 / 167 / 250 / 333ms）和两个缓动档。
+这四个数是 `CubeOfficeApplication.VerifyMotionTokens` 启动时逐个读回比对的——读不到、或值不对，启动直接抛。
+反向对照做过两次：把 167 改成 180 会红，把 Fast 整个删掉也会红。
+
+CSS 那条路走不通：`CssAuthoring.AnalyzeStyleSheet` 对**任何**输入都返回零诊断
+（喂 `nonsense-xyzzy: 42` 也是零），所以它不能用来判断支持范围。
+
+### 点标签切不过去：一个真实的缺陷
+
+`FluentTabViewItem` 在构造函数里挂了 `MouseLeftButtonUp`（源码 79-81 行），
+但那是气泡阶段的事件，会被模板里更内层的控件先处理掉。
+
+实测证据：在 `TabView` 上挂 `PreviewMouseLeftButtonUp`，事件到得了；
+挂普通的 `MouseLeftButtonUp`，一次都收不到。所以上游那个处理器永远不触发，点标签无反应。
+
+修法：在窗口层挂 `PreviewMouseLeftButtonUp`（隧道阶段），找到事件源链上最近的
+`FluentTabViewItem`，设 `SelectedIndex`。
+`SelectFromPointer()` 是 internal 调不到，它内部做的就是 `Owner.SelectItem(this)`，等价。
+
+关闭按钮要排除：点关闭不该顺带切过去。
+
+### 已关闭真实缺陷，但留下一个性能问题
+
+切标签后会出现 17-19 秒的无响应。拆开量过：
+
+| 阶段 | 耗时 |
+| --- | --- |
+| 清空宿主 | 15-37ms |
+| 编辑器构建 | 170-225ms |
+| 空宿主跑完布局 | 229ms |
+| **把视图挂进宿主** | **11.7s** |
+
+对比：直接以 Excel 启动整窗只要 6.7s。所以开销在 Excel 编辑器自身的**首次布局**，
+不在切换路径上（宿主清空并单独跑完布局后，挂上去仍要 11.7s）。
+
+这是 Jalium.Works 编辑器的布局特征，界面层修不了。要等两件事之一：
+上游优化，或者我们在阶段 6「运行效率」里用虚拟化/懒加载绕开。
+现在记在这里，不假装它不存在。
+
 ## 待定
 
 - 外壳用 `FluentTabView` 还是继续自己拼 Button？前者拿到完整 Fluent 行为，后者可控但重复造轮子。

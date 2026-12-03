@@ -53,6 +53,14 @@ public partial class CubeOfficeApplication : Application
         ("Works.Accent", "AccentTextFillColorPrimaryBrush"),
     ];
 
+    /// <summary>CSS 自己的 at-rule，不是我们的颜色占位符。列举而非前缀匹配：
+    /// 占位符名单是封闭的，未知的 @ 词仍然要报错，否则新占位符拼错了会静默失效。</summary>
+    private static readonly HashSet<string> CssAtRules = new(StringComparer.Ordinal)
+    {
+        "keyframes", "starting-style", "media", "supports", "font-face",
+        "import", "charset", "layer", "container", "namespace", "property",
+    };
+
     private ResourceDictionary? _palette;
     private WorksAppearanceMode? _mode;
 
@@ -103,9 +111,15 @@ public partial class CubeOfficeApplication : Application
         }
 
         // 漏网的 @ 说明有人加了新占位符却没登记，不能放过。
-        var leftover = System.Text.RegularExpressions.Regex.Match(result, "@[a-z]+");
-        if (leftover.Success)
-            throw new InvalidOperationException($"外壳样式表里有未登记的占位符 {leftover.Value}，在 ShellPlaceholders 里补一条。");
+        // 但要先跳过 CSS 自己的 at-rule：@keyframes / @starting-style / @media 这些长得一样，
+        // 它们不是占位符。第一版没区分，写了 @keyframes 就把自己拦在启动失败上。
+        foreach (System.Text.RegularExpressions.Match match in
+                 System.Text.RegularExpressions.Regex.Matches(result, "@([a-z][a-z-]*)"))
+        {
+            if (CssAtRules.Contains(match.Groups[1].Value)) continue;
+            throw new InvalidOperationException(
+                $"外壳样式表里有未登记的占位符 @{match.Groups[1].Value}，在 ShellPlaceholders 里补一条。");
+        }
 
         return result;
     }
@@ -191,6 +205,36 @@ public partial class CubeOfficeApplication : Application
         }
 
         throw new InvalidOperationException($"找不到色板 {relativePath}。三种主题都必须在 Application.jalxaml 里预先合并。");
+    }
+
+    /// <summary>
+    /// 启动自检：动效令牌必须真的能被读到，而且必须读回设计值。
+    /// 只验证"文件编进去了"是不够的——上一版 CSS 诊断对任何错误输入都报零问题，
+    /// 那种检查给的是假安全感。这里要求四个时长逐个读回并比对毫秒数，
+    /// 读不到或值不对都抛，不允许静默降级成框架默认的 180ms。
+    /// </summary>
+    internal void VerifyMotionTokens()
+    {
+        var expected = new (string Key, double Milliseconds)[]
+        {
+            ("CubeMotion.Fast", 83),
+            ("CubeMotion.Normal", 167),
+            ("CubeMotion.Slow", 250),
+            ("CubeMotion.Slower", 333),
+        };
+
+        foreach (var (key, milliseconds) in expected)
+        {
+            if (TryFindResource(key) is not Duration duration || !duration.HasTimeSpan)
+                throw new InvalidOperationException($"动效令牌 {key} 读不到或不是 Duration。Motion.jalxaml 没被合并？");
+
+            var actual = duration.TimeSpan.TotalMilliseconds;
+            if (Math.Abs(actual - milliseconds) > 0.5)
+                throw new InvalidOperationException($"动效令牌 {key} 读回 {actual:0.##}ms，设计要求 {milliseconds}ms。");
+        }
+
+        if (TryFindResource("CubeMotion.Ease") is not TransitionTimingFunction)
+            throw new InvalidOperationException("动效令牌 CubeMotion.Ease 读不到或不是 TransitionTimingFunction。");
     }
 
     internal WorksAppearanceMode Appearance => _mode ?? WorksAppearanceMode.Light;
