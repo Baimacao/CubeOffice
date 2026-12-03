@@ -19,7 +19,7 @@ internal static class Program
         var application = new CubeOfficeApplication();
         FluentThemeManager.Apply(application);
 
-        var window = new CubeOfficeWindow();
+        var window = new CubeOfficeWindow(args);
         application.MainWindow = window;
         window.Show();
         window.Activate();
