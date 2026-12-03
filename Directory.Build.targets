@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    在编译之前给上游 submodule 打补丁。
+    逻辑在 eng/Apply-UpstreamPatches.ps1，这里只负责调用。
+
+    为什么不用 Exec 直接写 git 命令：MSBuild 的 Exec 在 Windows 上走 cmd.exe，
+    单引号不是引号语法，重定向也不认 /dev/null。踩过这个坑，所以改成脚本。
+
+    为什么不再传 -RepoRoot：MSBuildThisFileDirectory 传到子项目里会被当成别的基准，
+    脚本自己从 $PSScriptRoot 往上推反而稳。
+  -->
+  <Target Name="ApplyUpstreamPatches" BeforeTargets="ResolveProjectReferences"
+          Condition="Exists('$(MSBuildThisFileDirectory)eng/Apply-UpstreamPatches.ps1')">
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)eng/Apply-UpstreamPatches.ps1&quot; -RepoRoot &quot;$(MSBuildThisFileDirectory).&quot;"
+          StandardOutputImportance="normal" StandardErrorImportance="high" />
+  </Target>
+</Project>
