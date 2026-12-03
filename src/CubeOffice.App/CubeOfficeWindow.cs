@@ -36,9 +36,19 @@ public partial class CubeOfficeWindow : Window
         TryAttachSheet();
         SeedSampleTabs();
         WireTabView();
+
+        // 顺序有依赖：PageSelector 必须先填好条目，--page 才有东西可选。
+        BuildPageSelector();
+
+        var requestedPage = OptionValue(args, "--page");
+        if (requestedPage is not null && int.TryParse(requestedPage, out var pageIndex)
+            && pageIndex >= 0 && pageIndex < PageSelector.Items.Count)
+        {
+            PageSelector.SelectedItem = PageSelector.Items[pageIndex];
+        }
+
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
-        BuildPageSelector();
         RebuildTabStrip();
         ShowActiveDocument();
     }
@@ -195,7 +205,42 @@ public partial class CubeOfficeWindow : Window
             PageSelector.Items.Add(new FluentSelectorBarItem { Text = name });
 
         PageSelector.SelectedItem = PageSelector.Items.Count > 0 ? PageSelector.Items[0] : null;
+        PageSelector.SelectionChanged += (_, _) => RebuildRibbon();
+        RebuildRibbon();
     }
+
+    /// <summary>
+    /// 命令条跟着页面切换。现在每个页面先放固定的一组，
+    /// 等编辑器接入命令后再换成真正可执行的动作。
+    /// </summary>
+    private void RebuildRibbon()
+    {
+        Ribbon.PrimaryCommands.Clear();
+        var page = PageSelector.SelectedItem?.Text ?? "开始";
+
+        foreach (var (label, glyph) in CommandsFor(page))
+        {
+            var button = new AppBarButton
+            {
+                Label = label,
+                Icon = new FontIcon
+                {
+                    Glyph = char.ConvertFromUtf32(glyph),
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                },
+            };
+            Ribbon.PrimaryCommands.Add(button);
+        }
+    }
+
+    private static (string Label, int Glyph)[] CommandsFor(string page) => page switch
+    {
+        "开始" => [("保存", 0xE74E), ("撤销", 0xE7A7), ("重做", 0xE7A6), ("查找", 0xE721)],
+        "插入" => [("表格", 0xE80A), ("图片", 0xEB9F), ("图表", 0xE9D2), ("链接", 0xE71B)],
+        "页面" => [("页面设置", 0xE7C4), ("页边距", 0xE740), ("方向", 0xE7C3)],
+        "审阅" => [("批注", 0xE90A), ("修订", 0xE70F), ("校对", 0xE8D2)],
+        _ => [("缩放", 0xE71E), ("全屏", 0xE740), ("拆分", 0xE8A9)],
+    };
 
     private void RebuildTabStrip()
     {
@@ -207,7 +252,8 @@ public partial class CubeOfficeWindow : Window
             {
                 Header = tab.Title,
                 IsClosable = true,
-                Content = tab,
+                // Content 留空：文档视图由 DocumentHost 托管，不在这里。
+                // 之前塞了 OfficeTab 对象，被控件的 ToString 画成了 "CubeOffice.Core.OfficeTab"。
                 Tag = tab.Id,
             });
         }
