@@ -170,11 +170,11 @@ public partial class CubeOfficeWindow : Window
         ToolStrip.Children.Clear();
         foreach (var label in new[] { "开始", "插入", "页面", "审阅", "视图" })
         {
+            // 尺寸和颜色全部交给 .toolbar-label，这里不设本地值。
+            // 本地值优先级最高，设了 CSS 就盖不过（实测结论，见 docs/UI-LAYERING.md）。
             var caption = new TextBlock
             {
                 Text = label,
-                FontSize = 13,
-                Margin = new Thickness(0, 0, 22, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Jalium.UI.Styling.Css.SetClass(caption, "toolbar-label");
@@ -246,14 +246,17 @@ public partial class CubeOfficeWindow : Window
         return view;
     }
 
-    private static TextBlock Placeholder(string text) => new()
+    private static TextBlock Placeholder(string text)
     {
-        Text = text,
-        FontSize = 15,
-        Foreground = Resource("Works.Muted") ?? Brushes.Gray,
-        HorizontalAlignment = HorizontalAlignment.Center,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+        var block = new TextBlock
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Jalium.UI.Styling.Css.SetClass(block, "placeholder-text");
+        return block;
+    }
 
     private WorksSession GetOrCreateSession(OfficeTab tab)
     {
@@ -330,8 +333,5 @@ public partial class CubeOfficeWindow : Window
             TextParagraph.Create("排版、公式、图表、批注都已经在引擎里，我们要做的是把它变成自己的界面。"));
         return new TextDocument(Guid.NewGuid(), paragraphs, new PageSetup());
     }
-    private static Brush? Resource(string key)
-        => Application.Current is { } app && app.Resources.TryGetValue(key, out var value) && value is Brush brush
-            ? brush
-            : null;
+
 }
