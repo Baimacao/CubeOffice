@@ -12,23 +12,25 @@ index 846f403..e56e3a0 100644
                        <Image x:Name="PART_PdfImage" Source="{Binding PageImage}" Width="{Binding PageWidth}" Height="{Binding PageHeight}" Stretch="Uniform"
                               automation:AutomationProperties.Name="PDF 页面预览" />
 diff --git a/src/Jalium.Works.Word/Controls/WordEditor.cs b/src/Jalium.Works.Word/Controls/WordEditor.cs
-index 2427290..53ac500 100644
+index 2427290..6af3fb2 100644
 --- a/src/Jalium.Works.Word/Controls/WordEditor.cs
 +++ b/src/Jalium.Works.Word/Controls/WordEditor.cs
-@@ -260,8 +260,12 @@ public partial class WordEditor : DocumentPane
+@@ -258,9 +258,14 @@ public partial class WordEditor : DocumentPane
+         _projecting = true;
+         try
          {
++            // 这里刻意不设 Foreground。模板里的 PART_Text 已经用 DynamicResource 绑了
++            // Works.DocumentInk，而 Foreground 是继承属性，不写就跟着宿主走。
++            // 写死颜色（上游是 #1B2921）会让深色主题下变成深底深字；
++            // 用 SetResourceReference 也不行——它绑的是绑定那一刻的字典，
++            // 切主题时换的是字典对象，引用不会重新解析（实测：运行期切到深色后正文仍是 #15171C）。
              var flow = new FlowDocument
              {
 -                FontFamily = new FontFamily("Segoe UI"), Foreground = UiState.Brush("#1B2921"), FontSize = 11.5 * DipsPerPoint, PagePadding = new Thickness(0)
 +                FontFamily = new FontFamily("Segoe UI"), FontSize = 11.5 * DipsPerPoint, PagePadding = new Thickness(0)
              };
-+            // 正文颜色必须订阅主题键，不能写死。素材照抄上游的 #1B2921 会在这里变成深底深字，
-+            // 改主题时整篇正文一起看不见。取不到键时才退回上游那个绿黑。
-+            if (TryFindResource("Works.DocumentInk") is null) flow.Foreground = UiState.Brush("#1B2921");
-+            else flow.SetResourceReference(TextElement.ForegroundProperty, "Works.DocumentInk");
              var markers = TextNumbering.Resolve(document);
              var styles = new TextStyleResolver(document.Styles);
-             var projected = new Dictionary<Guid, Paragraph>();
 diff --git a/src/Jalium.Works.Word/Themes/Word.jalxaml b/src/Jalium.Works.Word/Themes/Word.jalxaml
 index f6c4317..0a36e7a 100644
 --- a/src/Jalium.Works.Word/Themes/Word.jalxaml

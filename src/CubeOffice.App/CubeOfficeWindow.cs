@@ -12,6 +12,7 @@ using Jalium.Works.Excel;
 using Jalium.Works.PowerPoint;
 using Jalium.Works.Sdk;
 using Jalium.Works.Word;
+using Jalium.Works.Sdk.UI;
 
 namespace CubeOffice.App;
 
@@ -53,7 +54,65 @@ public partial class CubeOfficeWindow : Window
         if (requested is not null) _workspace.Activate(requested);
         RebuildTabStrip();
         ShowActiveDocument();
+
+        BuildAppearancePicker();
     }
+
+    /// <summary>
+    /// 标题栏的外观选择器。三档互斥，用 FluentRadioButtons 而不是菜单：
+    /// 这版运行时里 MenuFlyout 没有隐式样式，菜单项渲染成零尺寸的空白条（实测打开的是一条空带）。
+    /// FluentRadioButtons 有完整样式，而且它自己是 ItemsControl，选中态由控件维护。
+    /// 当前档取自 Appearance 而不是 --theme：用户从界面切过之后，参数就不代表现状了。
+    /// </summary>
+    private void BuildAppearancePicker()
+    {
+        var current = Application.Current is CubeOfficeApplication host
+            ? host.Appearance
+            : WorksAppearanceMode.Light;
+
+        var modes = new[] { WorksAppearanceMode.Light, WorksAppearanceMode.Dark, WorksAppearanceMode.HighContrast };
+        foreach (var mode in modes)
+        {
+            AppearancePicker.Items.Add(new RadioButton
+            {
+                Content = LabelOf(mode),
+                GroupName = "Appearance",
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
+        // 先设选中再挂事件，否则初始化这一下会被当成用户操作。
+        AppearancePicker.SelectedIndex = Array.IndexOf(modes, current);
+        AppearancePicker.SelectionChanged += (_, _) =>
+        {
+            var index = AppearancePicker.SelectedIndex;
+            if (index >= 0 && index < modes.Length) ApplyUserAppearance(modes[index]);
+        };
+    }
+
+    /// <summary>用户选了一个外观。失败必须报出来而不是静默吞掉。</summary>
+    private static void ApplyUserAppearance(WorksAppearanceMode mode)
+    {
+        if (Application.Current is not CubeOfficeApplication host) return;
+
+        try
+        {
+            host.ApplyAppearance(mode);
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("[CubeOffice] 切换外观失败：" + error.Message);
+        }
+    }
+
+    private static string LabelOf(WorksAppearanceMode mode) => mode switch
+    {
+        WorksAppearanceMode.Dark => "深色",
+        WorksAppearanceMode.HighContrast => "高对比",
+        _ => "浅色",
+    };
 
     internal OfficeWorkspace Workspace => _workspace;
 

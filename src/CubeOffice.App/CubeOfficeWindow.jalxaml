@@ -20,13 +20,26 @@
     <!-- 1. 标题栏。与标签条同一底色（Works.Rail），只靠 1px 线分开：
             它们是同一圈"机身"，分成两个色块会让窗口顶部看起来像两种材料拼的。
             显式给 Background 而不靠 FluentJalium 的 TitleBarBackground 令牌，
-            因为那个令牌指向 WinUI 的 #202020，和我们的机身不同一个体系。 -->
+            因为那个令牌指向 WinUI 的 #202020，和我们的机身不同一个体系。
+
+            右侧放外观切换。为什么不用 MenuFlyout：这版运行时里 MenuFlyout 没有隐式样式，
+            菜单项渲染成零尺寸的空白条（实测过）。FluentRadioButtons 有完整样式，用它。 -->
     <TitleBar Grid.Row="0" x:Name="AppTitleBar" Height="38"
               IsShowTitle="True" Title="CubeOffice"
               Background="{DynamicResource Works.Rail}"
               BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1"
               Padding="14,0,8,0" FontSize="13" FontWeight="SemiBold"
-              Foreground="{DynamicResource Works.Ink}" />
+              Foreground="{DynamicResource Works.Ink}">
+      <TitleBar.RightWindowCommands>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock x:Name="AppearanceLabel" Text="外观" FontSize="12"
+                     Foreground="{DynamicResource Works.Muted}"
+                     VerticalAlignment="Center" Margin="0,0,10,0" />
+          <fl:FluentRadioButtons x:Name="AppearancePicker" MaxColumns="3"
+                                 VerticalAlignment="Center" />
+        </StackPanel>
+      </TitleBar.RightWindowCommands>
+    </TitleBar>
 
     <!-- 2. 标签条。容器、关闭按钮、加号与选中指示器都由 FluentTabView 的模板负责。
              底色同样是机身色：标签条不是一个独立面板，是机身的一段。 -->
