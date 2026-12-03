@@ -1,0 +1,25 @@
+<Project>
+  <!-- CubeOffice 统一构建参数。所有项目从这里取版本和目标框架，不许各写各的。 -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>CubeOffice</Product>
+    <Company>Lincube</Company>
+    <Authors>Baimacao;鲸仔_JZ</Authors>
+    <Copyright>Copyright (c) 2026 Lincube</Copyright>
+    <RepositoryUrl>https://github.com/Lincube-org/CubeOffice</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+
+    <!-- 上游 Jalium.Works 钉死 26.11.1；FluentJalium 默认 26.11.0。
+         同一进程不能并存两份 Jalium.UI.Managed，这里统一提到 26.11.1。 -->
+    <JaliumPackageVersion>26.11.1</JaliumPackageVersion>
+
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+  </PropertyGroup>
+</Project>

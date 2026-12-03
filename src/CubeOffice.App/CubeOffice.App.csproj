@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RootNamespace>CubeOffice.App</RootNamespace>
+    <AssemblyName>CubeOffice</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EmbedJalxamlSources>true</EmbedJalxamlSources>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jalium.UI.Desktop" Version="[$(JaliumPackageVersion)]" />
+    <PackageReference Include="Jalium.UI.Xaml.SourceGenerator" Version="[$(JaliumPackageVersion)]" PrivateAssets="all" />
+    <ProjectReference Include="..\CubeOffice.Core\CubeOffice.Core.csproj" />
+    <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.Sdk\Jalium.Works.Sdk.csproj" />
+    <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.Word\Jalium.Works.Word.csproj" />
+    <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.Excel\Jalium.Works.Excel.csproj" />
+    <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.PowerPoint\Jalium.Works.PowerPoint.csproj" />
+    <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.Pdf\Jalium.Works.Pdf.csproj" />
+    <ProjectReference Include="..\..\external\FluentJalium\src\FluentJalium\FluentJalium.csproj" />
+    <Using Include="Jalium.Works.Sdk.UI" />
+  </ItemGroup>
+</Project>

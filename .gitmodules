@@ -1,0 +1,6 @@
+[submodule "external/Jalium.Works"]
+	path = external/Jalium.Works
+	url = https://github.com/VeryJokerJal/Jalium.Works.git
+[submodule "external/FluentJalium"]
+	path = external/FluentJalium
+	url = https://github.com/wwiinnddyy/FluentJalium.git

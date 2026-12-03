@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CubeOffice.App/CubeOffice.App.csproj" />
+    <Project Path="src/CubeOffice.Core/CubeOffice.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CubeOffice.Core.Tests/CubeOffice.Core.Tests.csproj" />
+  </Folder>
+</Solution>

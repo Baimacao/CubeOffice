@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.jalium.ui/2024"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    CubeOffice 色板。键名与 Jalium.Works 的 Foundation.jalxaml 完全一致，
+    本字典合并在 Works 主题之后，因此同键覆盖。
+    现在这版是 Works 的默认浅色值，只用来证明覆盖链路通；
+    真正的 CubeOffice 配色在这里替换，不需要动任何 Works 模板。
+  -->
+  <SolidColorBrush x:Key="Works.Paper" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.Surface" Color="#F5F7F6" />
+  <SolidColorBrush x:Key="Works.Rail" Color="#E8EDE7" />
+  <SolidColorBrush x:Key="Works.Stage" Color="#EDF1EE" />
+  <SolidColorBrush x:Key="Works.Ink" Color="#1F2A24" />
+  <SolidColorBrush x:Key="Works.Secondary" Color="#4A5A52" />
+  <SolidColorBrush x:Key="Works.Muted" Color="#8A9992" />
+  <SolidColorBrush x:Key="Works.Line" Color="#D6DEDA" />
+  <SolidColorBrush x:Key="Works.Hover" Color="#DDEBE0" />
+  <SolidColorBrush x:Key="Works.Selection" Color="#D2E6DA" />
+  <SolidColorBrush x:Key="Works.Accent" Color="#184D39" />
+  <SolidColorBrush x:Key="Works.AccentHover" Color="#226349" />
+  <SolidColorBrush x:Key="Works.AccentBright" Color="#2E7A5A" />
+  <SolidColorBrush x:Key="Works.OnAccent" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Works.Focus" Color="#BBD2A8" />
+  <SolidColorBrush x:Key="Works.FocusOnAccent" Color="#FFFFFF" />
+</ResourceDictionary>

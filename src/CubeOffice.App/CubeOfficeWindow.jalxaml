@@ -1,0 +1,28 @@
+<Window x:Class="CubeOffice.App.CubeOfficeWindow"
+        xmlns="http://schemas.jalium.ui/2024"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CubeOffice" Width="1280" Height="800"
+        Background="{DynamicResource Works.Stage}">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="40" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- 标签条：宽度随标题伸缩，当前标签用强调色标出 -->
+    <Border Grid.Row="0" Background="{DynamicResource Works.Rail}"
+            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1">
+      <ScrollViewer x:Name="TabScroller" HorizontalScrollBarVisibility="Hidden"
+                    VerticalScrollBarVisibility="Disabled" Padding="8,4">
+        <StackPanel x:Name="TabStrip" Orientation="Horizontal" />
+      </ScrollViewer>
+    </Border>
+
+    <!-- 文档区 -->
+    <Border Grid.Row="1" Background="{DynamicResource Works.Paper}" Margin="8">
+      <TextBlock x:Name="Placeholder" Text="CubeOffice"
+                 FontSize="26" Foreground="{DynamicResource Works.Ink}"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Border>
+  </Grid>
+</Window>

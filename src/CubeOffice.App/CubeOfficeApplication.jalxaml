@@ -1,0 +1,16 @@
+<Application x:Class="CubeOffice.App.CubeOfficeApplication"
+             xmlns="http://schemas.jalium.ui/2024"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Jalium.Works.Word;component/Themes/Word.jalxaml" />
+        <ResourceDictionary Source="/Jalium.Works.Excel;component/Themes/Excel.jalxaml" />
+        <ResourceDictionary Source="/Jalium.Works.PowerPoint;component/Themes/PowerPoint.jalxaml" />
+        <ResourceDictionary Source="/Jalium.Works.Pdf;component/Themes/Pdf.jalxaml" />
+        <ResourceDictionary Source="Themes/Palette.jalxaml" />
+        <ResourceDictionary Source="Themes/Workspace.jalxaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

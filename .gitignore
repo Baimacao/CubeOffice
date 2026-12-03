@@ -52,3 +52,7 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+# CubeOffice
+artifacts/
+*.user
+.vs/

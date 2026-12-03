@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+    <RootNamespace>CubeOffice.Core</RootNamespace>
+    <AssemblyName>CubeOffice.Core</AssemblyName>
+    <Description>CubeOffice 的文档外壳无关层：窗口/标签模型、主题令牌、设置。</Description>
+  </PropertyGroup>
+</Project>

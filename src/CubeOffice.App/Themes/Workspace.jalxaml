@@ -1,0 +1,4 @@
+<ResourceDictionary xmlns="http://schemas.jalium.ui/2024"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- CubeOffice 自己的工作区外观。第一阶段为空，只占位保证合并链完整。 -->
+</ResourceDictionary>
