@@ -30,6 +30,7 @@ public partial class CubeOfficeWindow : Window
     public CubeOfficeWindow(string[] args)
     {
         InitializeComponent();
+        TryAttachSheet();
         SeedSampleTabs();
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
@@ -39,6 +40,21 @@ public partial class CubeOfficeWindow : Window
     }
 
     internal OfficeWorkspace Workspace => _workspace;
+
+    private void TryAttachSheet()
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Themes", "Shell.css");
+            if (!System.IO.File.Exists(path)) return;
+            var sheet = Jalium.UI.Styling.CssStyleSheet.Parse(System.IO.File.ReadAllText(path), "Shell.css");
+            Jalium.UI.Styling.Css.SetStyleSheets(this, new Jalium.UI.Styling.CssStyleSheetCollection { sheet });
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("[CubeOffice] 窗口样式表挂载失败：" + error.Message);
+        }
+    }
 
     private static string? OptionValue(string[] args, string name)
     {
@@ -80,14 +96,15 @@ public partial class CubeOfficeWindow : Window
         ToolStrip.Children.Clear();
         foreach (var label in new[] { "开始", "插入", "页面", "审阅", "视图" })
         {
-            ToolStrip.Children.Add(new TextBlock
+            var caption = new TextBlock
             {
                 Text = label,
                 FontSize = 13,
                 Margin = new Thickness(0, 0, 22, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Resource("Works.Secondary") ?? Brushes.Gray,
-            });
+            };
+            Jalium.UI.Styling.Css.SetClass(caption, "toolbar-label");
+            ToolStrip.Children.Add(caption);
         }
     }
 
@@ -99,6 +116,8 @@ public partial class CubeOfficeWindow : Window
 
         var active = _workspace.ActiveTab;
         TitleText.Text = active is null ? string.Empty : active.Title;
+        Jalium.UI.Styling.Css.SetClass(TitleText, "doc-title");
+        Jalium.UI.Styling.Css.SetClass(StatusText, "status-text");
         StatusText.Text = active is null
             ? "没有打开的文档"
             : $"{active.Kind} · {active.DocumentPath}";
@@ -269,6 +288,7 @@ public partial class CubeOfficeWindow : Window
             Cursor = Cursors.Hand,
         };
 
+        Jalium.UI.Styling.Css.SetClass(button, isActive ? "tab-active" : "tab-idle");
         button.Click += (_, _) =>
         {
             if (_workspace.Activate(tab.Id))

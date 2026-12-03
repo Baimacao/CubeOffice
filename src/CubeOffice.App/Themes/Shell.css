@@ -1,0 +1,58 @@
+/*
+  CubeOffice 外壳样式表。
+  只管我们自己的界面（窗口框架、标签、工具条、状态栏）。
+  Works 编辑器内部（Word 纸张、Excel 网格、PPT 舞台）走 Foundation 的 57 个 Works.* 色键。
+
+  两条实测结论写在这里，改样式前先读：
+  1. 显式设过本地属性的控件，CSS 盖不过它。外壳控件不要写死 Foreground / Background。
+  2. 加了 padding 的文本块必须显式 white-space: nowrap，否则中文会按字换行。
+*/
+
+.toolbar-label {
+  color: #4a4f58;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.toolbar-label:hover {
+  background: #eff0f3;
+  color: #16181d;
+}
+
+.tab-active {
+  background: #2b5fd9;
+  border-radius: 6px;
+}
+
+.tab-idle {
+  background: transparent;
+  border-radius: 6px;
+}
+
+.status-text {
+  color: #7c838f;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.app-title {
+  color: #7c838f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc-title {
+  color: #4a4f58;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.placeholder-text {
+  color: #7c838f;
+  font-size: 15px;
+  white-space: nowrap;
+}

@@ -21,5 +21,6 @@
     <ProjectReference Include="..\..\external\Jalium.Works\src\Jalium.Works.Pdf\Jalium.Works.Pdf.csproj" />
     <ProjectReference Include="..\..\external\FluentJalium\src\FluentJalium\FluentJalium.csproj" />
     <Using Include="Jalium.Works.Sdk.UI" />
+    <Content Include="Themes/Shell.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

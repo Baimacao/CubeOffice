@@ -9,7 +9,31 @@ public partial class CubeOfficeApplication : Application
     private ResourceDictionary? _palette;
     private WorksAppearanceMode? _mode;
 
-    public CubeOfficeApplication() => InitializeComponent();
+    public CubeOfficeApplication()
+    {
+        InitializeComponent();
+        LoadShellStyles();
+    }
+
+    /// <summary>
+    /// 装上外壳样式表。我们的界面用 CSS 描述，Works 编辑器内部仍走 57 个 Works.* 色键。
+    /// 文件缺失时报错但不阻断启动，免得一处样式问题让整个程序起不来。
+    /// </summary>
+    private void LoadShellStyles()
+    {
+        var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Themes", "Shell.css");
+        if (!System.IO.File.Exists(path))
+        {
+            Console.Error.WriteLine("[CubeOffice] 外壳样式表缺失：" + path);
+            return;
+        }
+
+        var diagnostics = Jalium.UI.Styling.CssAuthoring.AnalyzeStyleSheet(System.IO.File.ReadAllText(path));
+        foreach (var diagnostic in diagnostics)
+            Console.Error.WriteLine("[CubeOffice] 样式表诊断：" + diagnostic);
+
+        StyleSheets.Add(Jalium.UI.Styling.CssStyleSheet.Parse(System.IO.File.ReadAllText(path), "Shell.css"));
+    }
 
     /// <summary>
     /// 切换 CubeOffice 外观。Works 的 57 个 Works.* 色键由我们自己的字典覆盖，
