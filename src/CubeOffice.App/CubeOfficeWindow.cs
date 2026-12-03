@@ -37,6 +37,18 @@ public partial class CubeOfficeWindow : Window
         SeedSampleTabs();
         WireTabView();
 
+        var requestedTheme = OptionValue(args, "--theme");
+        if (requestedTheme is not null && Application.Current is CubeOfficeApplication host)
+        {
+            var mode = requestedTheme.ToLowerInvariant() switch
+            {
+                "dark" => Jalium.Works.Sdk.UI.WorksAppearanceMode.Dark,
+                "contrast" or "highcontrast" => Jalium.Works.Sdk.UI.WorksAppearanceMode.HighContrast,
+                _ => Jalium.Works.Sdk.UI.WorksAppearanceMode.Light,
+            };
+            host.ApplyAppearance(mode);
+        }
+
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
         RebuildTabStrip();

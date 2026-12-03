@@ -9,7 +9,12 @@
         <ResourceDictionary Source="/Jalium.Works.Excel;component/Themes/Excel.jalxaml" />
         <ResourceDictionary Source="/Jalium.Works.PowerPoint;component/Themes/PowerPoint.jalxaml" />
         <ResourceDictionary Source="/Jalium.Works.Pdf;component/Themes/Pdf.jalxaml" />
+        <!-- 三种色板都预先合并，运行期按模式挑一份复制键值。
+             运行期用相对 Uri 重新解析这些 jalxaml 解析不到（它们编进了程序集），
+             所以在编译期就把三份都装进来。 -->
         <ResourceDictionary Source="Themes/Palette.Light.jalxaml" />
+        <ResourceDictionary Source="Themes/Palette.Dark.jalxaml" />
+        <ResourceDictionary Source="Themes/Palette.HighContrast.jalxaml" />
         <ResourceDictionary Source="Themes/Workspace.jalxaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

@@ -19,6 +19,10 @@ internal static class Program
         var application = new CubeOfficeApplication();
         FluentThemeManager.Apply(application, FluentThemeVariant.Light);
 
+        // 启动时把 Works 那 57 个色键也装上。之前只装了 FluentJalium 那半边，
+        // Works 一直用上游默认的绿色调，切换主题时两边会不同步。
+        application.ApplyStartupAppearance();
+
         var window = new CubeOfficeWindow(args);
         application.MainWindow = window;
         window.Show();
