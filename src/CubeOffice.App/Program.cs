@@ -17,7 +17,7 @@ internal static class Program
         ThemeLoader.Initialize();
 
         var application = new CubeOfficeApplication();
-        FluentThemeManager.Apply(application);
+        FluentThemeManager.Apply(application, FluentThemeVariant.Light);
 
         var window = new CubeOfficeWindow(args);
         application.MainWindow = window;

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using CubeOffice.Core;
+using FluentJalium.Controls;
 using Jalium.UI;
 using Jalium.UI.Controls;
 using Jalium.UI.Input;
@@ -32,6 +33,7 @@ public partial class CubeOfficeWindow : Window
         InitializeComponent();
         TryAttachSheet();
         SeedSampleTabs();
+        WireTabView();
         var requested = OptionValue(args, "--tab");
         if (requested is not null) _workspace.Activate(requested);
         BuildToolStrip();
@@ -40,6 +42,78 @@ public partial class CubeOfficeWindow : Window
     }
 
     internal OfficeWorkspace Workspace => _workspace;
+
+    /// <summary>把 FluentTabView 的事件接回 OfficeWorkspace。</summary>
+    private void WireTabView()
+    {
+        TabView.SelectionChanged += (_, _) =>
+        {
+            var tab = TabView.SelectedItem?.Tag as string;
+            if (tab is not null && _workspace.Activate(tab))
+            {
+                ShowActiveDocument();
+                UpdateStatus();
+            }
+        };
+
+        TabView.TabCloseRequested += (_, args) =>
+        {
+            if (args.Item.Tag is not string id) return;
+            var index = _workspace.IndexOf(id);
+
+            // 关掉对应会话与视图，否则 Excel 那种重控件会一直占着内存
+            if (_views.Remove(id, out var view) && view is IDisposable disposable) disposable.Dispose();
+            if (_sessions.Remove(id, out var session)) DisposeSessionAsync(session);
+
+            _workspace.Close(id);
+            RebuildTabStrip();
+            ShowActiveDocument();
+            UpdateStatus();
+            _ = index;
+        };
+
+        TabView.AddTabButtonClick += (_, _) => OpenNewTab();
+    }
+
+    /// <summary>
+    /// 释放会话。ValueTask 只能消费一次，不能写成 `_ = x.DisposeAsync()`——
+    /// 那样既丢了返回值也可能根本没执行。异常在这里吞掉：关标签失败不该拖垮界面。
+    /// </summary>
+    private static async void DisposeSessionAsync(WorksSession session)
+    {
+        try
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine("[CubeOffice] 释放会话失败：" + error.Message);
+        }
+    }
+
+    private void OpenNewTab()
+    {
+        var index = _workspace.Tabs.Count + 1;
+        var tab = new OfficeTab
+        {
+            Id = "new-" + Guid.NewGuid().ToString("N")[..8],
+            Title = $"未命名 {index}.docx",
+            DocumentPath = $"未命名 {index}.docx",
+            Kind = OfficeDocumentKind.Word,
+        };
+        _workspace.Open(tab);
+        RebuildTabStrip();
+        ShowActiveDocument();
+        UpdateStatus();
+    }
+
+    /// <summary>标题与状态栏跟着活动标签走。</summary>
+    private void UpdateStatus()
+    {
+        var active = _workspace.ActiveTab;
+        TitleText.Text = active is null ? string.Empty : active.Title;
+        StatusText.Text = active is null ? "没有打开的文档" : $"{active.Kind} · {active.DocumentPath}";
+    }
 
     private void TryAttachSheet()
     {
@@ -110,11 +184,25 @@ public partial class CubeOfficeWindow : Window
 
     private void RebuildTabStrip()
     {
-        TabStrip.Children.Clear();
+        // FluentTabView 自己管容器、关闭按钮和选中指示器，这里只喂数据。
+        TabView.TabItems.Clear();
         foreach (var tab in _workspace.Tabs)
-            TabStrip.Children.Add(CreateTab(tab));
+        {
+            TabView.TabItems.Add(new FluentTabViewItem
+            {
+                Header = tab.Title,
+                IsClosable = true,
+                Content = tab,
+                Tag = tab.Id,
+            });
+        }
 
         var active = _workspace.ActiveTab;
+        if (active is not null)
+        {
+            var index = _workspace.IndexOf(active.Id);
+            if (index >= 0 && TabView.SelectedIndex != index) TabView.SelectedIndex = index;
+        }
         TitleText.Text = active is null ? string.Empty : active.Title;
         Jalium.UI.Styling.Css.SetClass(TitleText, "doc-title");
         Jalium.UI.Styling.Css.SetClass(StatusText, "status-text");
@@ -242,65 +330,6 @@ public partial class CubeOfficeWindow : Window
             TextParagraph.Create("排版、公式、图表、批注都已经在引擎里，我们要做的是把它变成自己的界面。"));
         return new TextDocument(Guid.NewGuid(), paragraphs, new PageSetup());
     }
-    private Button CreateTab(OfficeTab tab)
-    {
-        var isActive = ReferenceEquals(tab, _workspace.ActiveTab);
-
-        var (marker, markerBrush) = tab.State switch
-        {
-            OfficeTabState.Modified => ("\u25CF", Resource("Works.Accent") ?? Brushes.Black),
-            OfficeTabState.NeverSaved => ("\u25CB", Resource("Works.Muted") ?? Brushes.Gray),
-            _ => (string.Empty, Brushes.Transparent),
-        };
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new TextBlock
-        {
-            Text = tab.Title,
-            FontSize = 12,
-            VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Resource(isActive ? "Works.TabActiveInk" : "Works.TabInk") ?? Brushes.Black,
-        });
-
-        if (marker.Length > 0)
-        {
-            row.Children.Add(new TextBlock
-            {
-                Text = marker,
-                FontSize = 8,
-                Margin = new Thickness(6, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = markerBrush,
-            });
-        }
-
-        var button = new Button
-        {
-            Content = row,
-            Padding = new Thickness(13, 5, 13, 5),
-            Margin = new Thickness(0, 0, 3, 0),
-            MinWidth = 0,
-            MinHeight = 0,
-            Height = 30,
-            CornerRadius = new CornerRadius(6),
-            Background = isActive ? Resource("Works.TabActive") : Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-        };
-
-        Jalium.UI.Styling.Css.SetClass(button, isActive ? "tab-active" : "tab-idle");
-        button.Click += (_, _) =>
-        {
-            if (_workspace.Activate(tab.Id))
-            {
-                RebuildTabStrip();
-                ShowActiveDocument();
-            }
-        };
-
-        return button;
-    }
-
     private static Brush? Resource(string key)
         => Application.Current is { } app && app.Resources.TryGetValue(key, out var value) && value is Brush brush
             ? brush
