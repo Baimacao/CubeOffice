@@ -61,7 +61,7 @@ public partial class CubeOfficeWindow : Window
             TabStrip.Children.Add(CreateTabButton(tab));
     }
 
-    private UIElement CreateTabButton(OfficeTab tab)
+    private Border CreateTabButton(OfficeTab tab)
     {
         var isActive = ReferenceEquals(tab, _workspace.ActiveTab);
 
@@ -118,7 +118,7 @@ public partial class CubeOfficeWindow : Window
         return plate;
     }
 
-    private Brush? Resource(string key)
+    private static Brush? Resource(string key)
         => Application.Current is { } app && app.Resources.TryGetValue(key, out var value) && value is Brush brush
             ? brush
             : null;
