@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fl="clr-namespace:FluentJalium.Controls;assembly=FluentJalium"
         xmlns:fln="clr-namespace:FluentJalium.Controls.Navigation;assembly=FluentJalium"
+        xmlns:prim="clr-namespace:Jalium.UI.Controls.Primitives;assembly=Jalium.UI.Managed"
         Title="CubeOffice" Width="1360" Height="860"
         Background="{DynamicResource Works.Stage}">
   <Grid>
@@ -45,12 +46,8 @@
       <Grid x:Name="DocumentHost" />
     </Border>
 
-    <!-- 5. 状态栏 -->
-    <Border Grid.Row="4" Background="{DynamicResource Works.Rail}"
-            BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,1,0,0" Height="28">
-      <Grid Margin="14,0">
-        <TextBlock x:Name="StatusText" VerticalAlignment="Center" />
-      </Grid>
-    </Border>
+    <!-- 5. 状态栏：StatusBar 在 FluentJalium 的 BaseControls 里有隐式样式，
+         但条目必须是 StatusBarItem，直接塞字符串拿不到 AstraStatusBarItemStyle -->
+    <StatusBar Grid.Row="4" x:Name="StatusBar" Height="28" />
   </Grid>
 </Window>

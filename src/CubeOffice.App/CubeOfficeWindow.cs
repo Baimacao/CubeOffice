@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using CubeOffice.Core;
+using Jalium.UI.Controls.Primitives;
 using FluentJalium.Controls;
 using FluentJalium.Controls.Navigation;
 using Jalium.UI;
@@ -108,12 +109,32 @@ public partial class CubeOfficeWindow : Window
         UpdateStatus();
     }
 
-    /// <summary>标题与状态栏跟着活动标签走。</summary>
+    /// <summary>标题与状态栏跟着活动标签走。状态栏条目必须是 StatusBarItem，
+    /// 直接往 Items 里塞字符串拿不到 AstraStatusBarItemStyle。</summary>
     private void UpdateStatus()
     {
         var active = _workspace.ActiveTab;
         TitleText.Text = active is null ? string.Empty : active.Title;
-        StatusText.Text = active is null ? "没有打开的文档" : $"{active.Kind} · {active.DocumentPath}";
+        Jalium.UI.Styling.Css.SetClass(TitleText, "doc-title");
+
+        StatusBar.Items.Clear();
+        if (active is null)
+        {
+            StatusBar.Items.Add(new StatusBarItem { Content = "没有打开的文档" });
+            return;
+        }
+
+        StatusBar.Items.Add(new StatusBarItem { Content = active.Kind.ToString() });
+        StatusBar.Items.Add(new StatusBarItem { Content = active.DocumentPath });
+        StatusBar.Items.Add(new StatusBarItem
+        {
+            Content = active.State switch
+            {
+                OfficeTabState.Modified => "已修改",
+                OfficeTabState.NeverSaved => "未保存",
+                _ => "已保存",
+            },
+        });
     }
 
     private void TryAttachSheet()
@@ -197,12 +218,7 @@ public partial class CubeOfficeWindow : Window
             var index = _workspace.IndexOf(active.Id);
             if (index >= 0 && TabView.SelectedIndex != index) TabView.SelectedIndex = index;
         }
-        TitleText.Text = active is null ? string.Empty : active.Title;
-        Jalium.UI.Styling.Css.SetClass(TitleText, "doc-title");
-        Jalium.UI.Styling.Css.SetClass(StatusText, "status-text");
-        StatusText.Text = active is null
-            ? "没有打开的文档"
-            : $"{active.Kind} · {active.DocumentPath}";
+        UpdateStatus();
     }
 
     /// <summary>把当前标签的文档托管到文档区。同一个会话只建一次，切换标签不重建。</summary>
