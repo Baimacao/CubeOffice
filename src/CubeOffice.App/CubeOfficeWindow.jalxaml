@@ -17,43 +17,31 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- 1. 标题栏。与标签条同一底色（Works.Rail），只靠 1px 线分开：
-            它们是同一圈"机身"，分成两个色块会让窗口顶部看起来像两种材料拼的。
-            显式给 Background 而不靠 FluentJalium 的 TitleBarBackground 令牌，
-            因为那个令牌指向 WinUI 的 #202020，和我们的机身不同一个体系。
-
-            右侧放外观切换。为什么不用 MenuFlyout：这版运行时里 MenuFlyout 没有隐式样式，
-            菜单项渲染成零尺寸的空白条（实测过）。FluentRadioButtons 有完整样式，用它。 -->
+    <!-- 1. 标题栏。只放窗口标识与它自己的按钮，不挂任何配置项。
+            Office 的标题栏上没有设置入口，设置走"文件 → 选项"，是一个整页。
+            之前那个齿轮去掉了（12-04）。 -->
     <TitleBar Grid.Row="0" x:Name="AppTitleBar" Height="38"
               IsShowTitle="True" Title="CubeOffice"
               Background="{DynamicResource Works.Rail}"
               BorderBrush="{DynamicResource Works.Line}" BorderThickness="0,0,0,1"
               Padding="14,0,8,0" FontSize="13" FontWeight="SemiBold"
-              Foreground="{DynamicResource Works.Ink}">
-      <TitleBar.RightWindowCommands>
-        <!-- 标题栏只放入口，不放进设置本身：这里是窗口 chrome，
-             常驻的配置项会把标题栏撑成第二个工具栏（12-04 改）。 -->
-        <Button x:Name="SettingsButton" Height="26" Width="26" Padding="0"
-                Margin="0,0,8,0" VerticalAlignment="Center"
-                Background="Transparent" BorderThickness="0"
-                ToolTip="设置" AutomationProperties.Name="设置"
-                FontFamily="Segoe MDL2 Assets" FontSize="14"
-                Content="&#xE713;" />
-      </TitleBar.RightWindowCommands>
-    </TitleBar>
+              Foreground="{DynamicResource Works.Ink}" />
 
-    <!-- 2. 标签条。容器、关闭按钮、加号与选中指示器都由 FluentTabView 的模板负责。
-             底色同样是机身色：标签条不是一个独立面板，是机身的一段。 -->
+    <!-- 2. 标签条 -->
     <fl:FluentTabView Grid.Row="1" x:Name="TabView" Height="42"
                       Background="{DynamicResource Works.Rail}"
                       IsAddButtonVisible="True" />
 
-    <!-- 3. 文档区。编辑器自带工具栏（页面带 + 格式带），宿主不再重复一套，
-             否则同一个「开始／插入／页面／审阅」会出现两次而且上面那条点不动。
-             这里不画底色，露出 Window 的 Works.Stage 当画布。 -->
-    <Grid Grid.Row="2" x:Name="DocumentHost" />
+    <!-- 3. 文档区 + 设置整页。
+            设置是一个整页，覆盖文档区，不是浮层弹窗——和 Office 的"文件 → 选项"一致。
+            页自带返回按钮，不靠 light dismiss 关掉。 -->
+    <Grid Grid.Row="2">
+      <Grid x:Name="DocumentHost" />
+      <Grid x:Name="SettingsPage" Visibility="Collapsed"
+            Background="{DynamicResource Works.Paper}" />
+    </Grid>
 
-    <!-- 4. 状态栏。条目必须是 StatusBarItem，直接塞字符串拿不到它的样式。 -->
+    <!-- 4. 状态栏 -->
     <StatusBar Grid.Row="3" x:Name="StatusBar" Height="26"
                Background="{DynamicResource Works.Rail}"
                BorderBrush="{DynamicResource Works.Line}" />

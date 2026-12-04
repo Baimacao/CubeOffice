@@ -26,6 +26,7 @@ public partial class CubeOfficeWindow : Window
     private readonly OfficeWorkspace _workspace = new();
     private readonly Dictionary<string, WorksSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UIElement> _views = new(StringComparer.Ordinal);
+    private Button? _fileButton;
     private UIElement? _placeholder;
 
     public CubeOfficeWindow() : this([]) { }
@@ -57,29 +58,92 @@ public partial class CubeOfficeWindow : Window
         RebuildTabStrip();
         ShowActiveDocument();
 
-        BuildSettings();
+        BuildSettingsPage();
+
+        // Office 的选项是 Ctrl+,；Esc 退出整页。键盘可达是这个页面的一部分，不是附加项。
+        PreviewKeyDown += (_, e) =>
+        {
+            var ctrl = (e.KeyboardModifiers & ModifierKeys.Control) != 0;
+            if (ctrl && e.Key == Key.OemComma)
+            {
+                ShowSettingsPage();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && SettingsPage.Visibility == Visibility.Visible)
+            {
+                HideSettingsPage();
+                e.Handled = true;
+            }
+        };
     }
 
     /// <summary>
-    /// 设置。标题栏那个齿轮打开它，外观是其中一项。
+    /// 设置整页。
     ///
-    /// 之前外观三档直接摊在标题栏上，那是为了自己验证方便，不该留在产品里：
-    /// 标题栏是窗口 chrome，常驻配置项会把它撑成第二个工具栏。
-    /// Windows 11 / Office 的做法都是 chrome 上只放入口，配置收进面板。
+    /// 形态照 Office：不是一个弹层，而是覆盖文档区的一整页，自带返回。
+    /// 入口也不在标题栏——Office 的窗口 chrome 上没有任何设置入口，
+    /// 它走「文件 → 选项」。这里同样收进文件菜单（见 BuildFileMenu）。
     /// </summary>
-    private void BuildSettings()
+    private void BuildSettingsPage()
     {
         var current = Application.Current is CubeOfficeApplication host
             ? host.Appearance
             : WorksAppearanceMode.Light;
 
-        var modes = new[] { WorksAppearanceMode.Light, WorksAppearanceMode.Dark, WorksAppearanceMode.HighContrast };
-        var picker = new FluentRadioButtons
+        // 页头：返回 + 标题。返回放在左上，和 Office 选项页一致。
+        var back = new Button
         {
-            MaxColumns = 3,
+            Content = "\uE72B",
+            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            FontSize = 14,
+            Width = 32,
+            Height = 32,
+            Padding = new Thickness(0),
+            Background = null,
+            BorderThickness = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 14, 0, 0),
         };
+        ToolTipService.SetToolTip(back, "返回");
+        back.Click += (_, _) => HideSettingsPage();
+
+        var title = new TextBlock
+        {
+            Text = "设置",
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+
+        var pageHeader = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 24),
+        };
+        pageHeader.Children.Add(back);
+        pageHeader.Children.Add(title);
+
+        // 分组小标题（Office 选项页那种灰字分区）
+        var groupTitle = new TextBlock
+        {
+            Text = "外观",
+            FontSize = 15,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 4),
+        };
+        groupTitle.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+
+        var groupHint = new TextBlock
+        {
+            Text = "选择界面的明暗。高对比会跟随系统的辅助功能设置。",
+            FontSize = 13,
+            Margin = new Thickness(0, 0, 0, 14),
+        };
+        groupHint.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+
+        var modes = new[] { WorksAppearanceMode.Light, WorksAppearanceMode.Dark, WorksAppearanceMode.HighContrast };
+        var picker = new FluentRadioButtons { MaxColumns = 3, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var mode in modes)
         {
             picker.Items.Add(new RadioButton
@@ -87,7 +151,7 @@ public partial class CubeOfficeWindow : Window
                 Content = LabelOf(mode),
                 GroupName = "Appearance",
                 FontSize = 13,
-                Margin = new Thickness(0, 0, 14, 0),
+                Margin = new Thickness(0, 0, 18, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             });
         }
@@ -100,53 +164,28 @@ public partial class CubeOfficeWindow : Window
             if (index >= 0 && index < modes.Length) ApplyUserAppearance(modes[index]);
         };
 
-        var caption = new TextBlock
-        {
-            Text = "外观",
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        caption.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+        var body = new StackPanel();
+        body.Children.Add(pageHeader);
+        body.Children.Add(groupTitle);
+        body.Children.Add(groupHint);
+        body.Children.Add(picker);
 
-        var hint = new TextBlock
-        {
-            Text = "浅色、深色、高对比。跟着系统的高对比设置走。",
-            FontSize = 12,
-            Margin = new Thickness(0, 4, 0, 0),
-        };
-        hint.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+        // 内容靠左上、限制阅读宽度：设置页不是表单，铺满整行反而难读。
+        var content = new Border { Padding = new Thickness(40, 32, 40, 32), Child = body };
+        content.MaxWidth = 720;
+        content.HorizontalAlignment = HorizontalAlignment.Left;
 
-        // 竖排而不是 FluentSettingsRow 两列：实测在 flyout 里那一列会把 picker 压成零宽，
-        // 面板只剩文字。设置项本来就少，竖排更稳，也更符合 WinUI 设置页的读法（标题在上、控件在下）。
-        var header = new StackPanel();
-        header.Children.Add(caption);
-        header.Children.Add(hint);
+        SettingsPage.Children.Add(content);
+    }
 
-        // flyout 的尺寸由 Popup 协商，给这里设 Width / MinWidth 都不生效，
-        // 面板会被压到内容自然宽度（实测 165）——三档选项和说明都被裁掉。
-        // 不跟它较劲：把说明设成不换行，内容自然宽度就是它需要的宽度。
-        hint.TextWrapping = TextWrapping.NoWrap;
+    private void ShowSettingsPage()
+    {
+        SettingsPage.Visibility = Visibility.Visible;
+    }
 
-        var panel = new StackPanel { Margin = new Thickness(20, 16, 20, 18) };
-        panel.Children.Add(header);
-        panel.Children.Add(picker);
-
-        // Popup 量的是它的直接 child——框架自己的 FlyoutPresenter，不是我们这块 panel。
-        // 所以宽度要设在 presenter 的样式上。
-        // TargetType 必须写精确类型 Jalium.UI.Controls.FlyoutPresenter：写基类 ContentControl
-        // 时框架不认（样式按 TargetType 严格匹配，不向上兼容），整条样式被静默丢弃。
-        var presenterStyle = new Style(typeof(Jalium.UI.Controls.FlyoutPresenter));
-        // 340 会让 flyout 贴到窗口右边缘时被裁掉第三档；320 刚好放得下三档加两侧留白。
-        presenterStyle.Setters.Add(new Setter(FrameworkElement.MinWidthProperty, 320d));
-
-        var flyout = new FluentFlyout
-        {
-            Content = panel,
-            FlyoutPresenterStyle = presenterStyle,
-            Placement = FlyoutPlacementMode.BottomEdgeAlignedRight,
-        };
-        SettingsButton.Click += (_, _) => flyout.ShowAt(SettingsButton);
+    private void HideSettingsPage()
+    {
+        SettingsPage.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>用户选了一个外观。失败必须报出来而不是静默吞掉。</summary>
@@ -214,6 +253,28 @@ public partial class CubeOfficeWindow : Window
         };
 
         TabView.AddTabButtonClick += (_, _) => OpenNewTab();
+
+        // 「文件」放在标签条左端。Office 的文件菜单就在那儿，标题栏上什么都不挂。
+        var fileButton = new Button
+        {
+            Content = "文件",
+            FontSize = 13,
+            Height = 32,
+            Padding = new Thickness(14, 0, 14, 0),
+            Margin = new Thickness(6, 0, 2, 0),
+            Background = null,
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        _fileButton = fileButton;
+        TabView.TabStripHeader = fileButton;
+
+        // 点「文件」直接进设置页。
+        //
+        // 不用 MenuFlyout：这版运行时里 MenuFlyout / MenuFlyoutItem 没有隐式样式，
+        // 弹出来是一条零尺寸的空带（12-03 实测过两次）。而且菜单里现在只有「选项」一项，
+        // 为了一个项目套一层弹层得不偿失——Office 的「文件」本来也是进入一个页面，不是下拉。
+        fileButton.Click += (_, _) => ShowSettingsPage();
 
         // 标签条的选中过渡。FluentJalium 的模板只给 TabContainer 写了过渡，
         // 外壳这一层没有节奏；这里把它纳入我们的令牌，和页面带保持同一档。
@@ -385,21 +446,44 @@ public partial class CubeOfficeWindow : Window
         StatusBar.Items.Clear();
         if (active is null)
         {
-            StatusBar.Items.Add(new StatusBarItem { Content = "没有打开的文档" });
+            StatusBar.Items.Add(StatusItem("没有打开的文档", muted: true));
             return;
         }
 
-        StatusBar.Items.Add(new StatusBarItem { Content = active.Kind.ToString() });
-        StatusBar.Items.Add(new StatusBarItem { Content = active.DocumentPath });
-        StatusBar.Items.Add(new StatusBarItem
-        {
-            Content = active.State switch
+        // 排版按 Office 状态栏的读法：左边是"我在哪"（类型 · 文件名），
+        // 右边是"它现在什么状态"。之前三项挤在左边、间距不均，看着像没对齐。
+        StatusBar.Items.Add(StatusItem(active.Kind.ToString(), muted: true));
+        StatusBar.Items.Add(StatusItem("·", muted: true, leftPad: 2, rightPad: 2));
+        StatusBar.Items.Add(StatusItem(active.DocumentPath));
+
+        // 状态用强调色区分：已修改要一眼看见，已保存退到背景里。
+        StatusBar.Items.Add(StatusItem(
+            active.State switch
             {
                 OfficeTabState.Modified => "已修改",
                 OfficeTabState.NeverSaved => "未保存",
                 _ => "已保存",
             },
-        });
+            accent: active.State != OfficeTabState.Saved));
+    }
+
+    /// <summary>
+    /// 状态栏的一项。统一内距是这一条的关键：之前三项各用默认 padding，
+    /// 项与项之间的缝忽大忽小，左边缘又贴着窗口，整体看着没对齐。
+    /// 这里把每一项的左右内距固定下来，左边距由容器统一给。
+    /// </summary>
+    private static StatusBarItem StatusItem(string text, bool muted = false, bool accent = false,
+        double leftPad = 10, double rightPad = 10)
+    {
+        var item = new StatusBarItem
+        {
+            Content = text,
+            Padding = new Thickness(leftPad, 0, rightPad, 0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        item.SetResourceReference(Control.ForegroundProperty,
+            accent ? "Works.Accent" : muted ? "Works.Muted" : "Works.Ink");
+        return item;
     }
 
     private void TryAttachSheet()
