@@ -3,6 +3,7 @@ using CubeOffice.Core;
 using Jalium.UI.Controls.Primitives;
 using FluentJalium.Controls;
 using FluentJalium.Controls.Navigation;
+using FluentJalium.Themes;
 using Jalium.UI;
 using Jalium.UI.Controls;
 using Jalium.UI.Input;
@@ -162,6 +163,27 @@ public partial class CubeOfficeWindow : Window
         // 外壳这一层没有节奏；这里把它纳入我们的令牌，和页面带保持同一档。
         ApplyMotion(TabView, "Background, BorderBrush");
 
+        if (Environment.GetCommandLineArgs().Contains("--check-motion", StringComparer.OrdinalIgnoreCase))
+        {
+            // 自检"减少动效"真的落到时长上：正常 167ms，关掉后 0ms，再开回来还要 167ms。
+            // 来回切一遍——只测单向会漏掉"关得掉但开不回"。
+            var normal = TabView.TransitionDuration.TimeSpan.TotalMilliseconds;
+
+            FluentThemeManager.ReduceMotion = true;
+            ApplyMotion(TabView, "Background, BorderBrush");
+            var reduced = TabView.TransitionDuration.TimeSpan.TotalMilliseconds;
+
+            FluentThemeManager.ReduceMotion = false;
+            ApplyMotion(TabView, "Background, BorderBrush");
+            var restored = TabView.TransitionDuration.TimeSpan.TotalMilliseconds;
+
+            Console.WriteLine("[motion] normal=" + normal + " reduced=" + reduced + " restored=" + restored);
+            var ok = Math.Abs(normal - 167) < 0.5 && reduced == 0 && Math.Abs(restored - 167) < 0.5;
+            Console.WriteLine(ok ? "[motion] PASS" : "[motion] FAIL");
+            if (!ok) Environment.ExitCode = 6;
+            Console.Out.Flush();
+        }
+
         // 点击标签切过去。
         //
         // 为什么必须在这一层补：FluentTabViewItem 内部挂了 MouseLeftButtonUp（源码 79-81 行），
@@ -223,9 +245,14 @@ public partial class CubeOfficeWindow : Window
     {
         element.TransitionProperty.Add(properties);
 
-        element.TransitionDuration = Application.Current?.TryFindResource("CubeMotion.Normal") is Duration duration
-            ? duration
-            : throw new InvalidOperationException("动效令牌 CubeMotion.Normal 读不到。");
+        // 减少动效的用户偏好走 FluentJalium 已有的那条：它跟着系统"显示动画"开关走，
+        // 并且会在关掉时把令牌时长改写成 0（时长 0 = 框架直接跳过过渡）。
+        // 这里不再另造一套开关，否则两条路径迟早会不同步。
+        element.TransitionDuration = FluentThemeManager.ReduceMotion
+            ? new Duration(TimeSpan.Zero)
+            : Application.Current?.TryFindResource("CubeMotion.Normal") is Duration duration
+                ? duration
+                : throw new InvalidOperationException("动效令牌 CubeMotion.Normal 读不到。");
 
         element.TransitionTimingFunction = Application.Current?.TryFindResource("CubeMotion.Ease") is TransitionTimingFunction easing
             ? easing
