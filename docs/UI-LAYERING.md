@@ -199,6 +199,37 @@ Excel 编辑器模板里控件数量大，乘起来就是十几秒。
 （例如把编辑器放进独立进程或离屏渲染，绕开它自己的模板展开）。
 现在记在这里，不假装它不存在。
 
+## 设置面板与 flyout 尺寸（2026-12-04）
+
+外观切换从标题栏挪进了设置。标题栏是窗口 chrome，常驻的三档选项会把它撑成第二个工具栏；
+Windows 11 / Office 的做法都是 chrome 上只放入口（一个齿轮），配置收进面板。
+
+### 一个卡了四轮的坑：Style 的 TargetType 不做向上兼容
+
+给 flyout 设宽度时试了三种写法，前三种**都静默失效**：
+
+| 写法 | 结果 |
+| --- | --- |
+| StackPanel { Width = 320 } | 无效，面板仍 165 |
+| StackPanel { MinWidth = 320 } | 无效 |
+| Style(typeof(ContentControl)) 设 MinWidth | 无效 |
+| **Style(typeof(Jalium.UI.Controls.FlyoutPresenter))** | **生效** |
+
+根因：框架把样式按 `TargetType` **精确匹配**，子类型不认父类型。
+`new Style(typeof(ContentControl))` 挂在 `FlyoutPresenter` 上整条样式被丢弃，
+而且**没有任何报错**——这类静默失败只能靠量像素发现。
+
+判据：给某个控件设 Style 之前，先反射出它的**实际类型全名**，不要用基类。
+
+### 还没解决的：贴边裁切
+
+`FlyoutPlacementMode.BottomEdgeAlignedRight` 让 flyout 贴窗口右边缘，
+宽度一上去第三档（高对比）就被裁掉。现在回到自然宽度，只显示第一档。
+
+这属于「面板宽度」和「锚点位置」的联动问题，没在本轮解决。
+下一步要么改成居中锚点（`Full` 或 `Bottom` 加偏移），要么用 `Popup` 的
+`ShouldConstrainToRootBounds` 之外的方式重算位置。**不靠继续调数字蒙。**
+
 ## 待定
 
 - 外壳用 `FluentTabView` 还是继续自己拼 Button？前者拿到完整 Fluent 行为，后者可控但重复造轮子。

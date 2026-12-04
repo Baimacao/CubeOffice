@@ -57,41 +57,96 @@ public partial class CubeOfficeWindow : Window
         RebuildTabStrip();
         ShowActiveDocument();
 
-        BuildAppearancePicker();
+        BuildSettings();
     }
 
     /// <summary>
-    /// 标题栏的外观选择器。三档互斥，用 FluentRadioButtons 而不是菜单：
-    /// 这版运行时里 MenuFlyout 没有隐式样式，菜单项渲染成零尺寸的空白条（实测打开的是一条空带）。
-    /// FluentRadioButtons 有完整样式，而且它自己是 ItemsControl，选中态由控件维护。
-    /// 当前档取自 Appearance 而不是 --theme：用户从界面切过之后，参数就不代表现状了。
+    /// 设置。标题栏那个齿轮打开它，外观是其中一项。
+    ///
+    /// 之前外观三档直接摊在标题栏上，那是为了自己验证方便，不该留在产品里：
+    /// 标题栏是窗口 chrome，常驻配置项会把它撑成第二个工具栏。
+    /// Windows 11 / Office 的做法都是 chrome 上只放入口，配置收进面板。
     /// </summary>
-    private void BuildAppearancePicker()
+    private void BuildSettings()
     {
         var current = Application.Current is CubeOfficeApplication host
             ? host.Appearance
             : WorksAppearanceMode.Light;
 
         var modes = new[] { WorksAppearanceMode.Light, WorksAppearanceMode.Dark, WorksAppearanceMode.HighContrast };
+        var picker = new FluentRadioButtons
+        {
+            MaxColumns = 3,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 14, 0, 0),
+        };
         foreach (var mode in modes)
         {
-            AppearancePicker.Items.Add(new RadioButton
+            picker.Items.Add(new RadioButton
             {
                 Content = LabelOf(mode),
                 GroupName = "Appearance",
-                FontSize = 12,
-                Margin = new Thickness(0, 0, 12, 0),
+                FontSize = 13,
+                Margin = new Thickness(0, 0, 14, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             });
         }
 
         // 先设选中再挂事件，否则初始化这一下会被当成用户操作。
-        AppearancePicker.SelectedIndex = Array.IndexOf(modes, current);
-        AppearancePicker.SelectionChanged += (_, _) =>
+        picker.SelectedIndex = Array.IndexOf(modes, current);
+        picker.SelectionChanged += (_, _) =>
         {
-            var index = AppearancePicker.SelectedIndex;
+            var index = picker.SelectedIndex;
             if (index >= 0 && index < modes.Length) ApplyUserAppearance(modes[index]);
         };
+
+        var caption = new TextBlock
+        {
+            Text = "外观",
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        caption.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+
+        var hint = new TextBlock
+        {
+            Text = "浅色、深色、高对比。跟着系统的高对比设置走。",
+            FontSize = 12,
+            Margin = new Thickness(0, 4, 0, 0),
+        };
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+
+        // 竖排而不是 FluentSettingsRow 两列：实测在 flyout 里那一列会把 picker 压成零宽，
+        // 面板只剩文字。设置项本来就少，竖排更稳，也更符合 WinUI 设置页的读法（标题在上、控件在下）。
+        var header = new StackPanel();
+        header.Children.Add(caption);
+        header.Children.Add(hint);
+
+        // flyout 的尺寸由 Popup 协商，给这里设 Width / MinWidth 都不生效，
+        // 面板会被压到内容自然宽度（实测 165）——三档选项和说明都被裁掉。
+        // 不跟它较劲：把说明设成不换行，内容自然宽度就是它需要的宽度。
+        hint.TextWrapping = TextWrapping.NoWrap;
+
+        var panel = new StackPanel { Margin = new Thickness(20, 16, 20, 18) };
+        panel.Children.Add(header);
+        panel.Children.Add(picker);
+
+        // Popup 量的是它的直接 child——框架自己的 FlyoutPresenter，不是我们这块 panel。
+        // 所以宽度要设在 presenter 的样式上。
+        // TargetType 必须写精确类型 Jalium.UI.Controls.FlyoutPresenter：写基类 ContentControl
+        // 时框架不认（样式按 TargetType 严格匹配，不向上兼容），整条样式被静默丢弃。
+        var presenterStyle = new Style(typeof(Jalium.UI.Controls.FlyoutPresenter));
+        // 340 会让 flyout 贴到窗口右边缘时被裁掉第三档；320 刚好放得下三档加两侧留白。
+        presenterStyle.Setters.Add(new Setter(FrameworkElement.MinWidthProperty, 320d));
+
+        var flyout = new FluentFlyout
+        {
+            Content = panel,
+            FlyoutPresenterStyle = presenterStyle,
+            Placement = FlyoutPlacementMode.BottomEdgeAlignedRight,
+        };
+        SettingsButton.Click += (_, _) => flyout.ShowAt(SettingsButton);
     }
 
     /// <summary>用户选了一个外观。失败必须报出来而不是静默吞掉。</summary>

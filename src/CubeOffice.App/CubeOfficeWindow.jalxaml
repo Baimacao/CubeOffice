@@ -31,13 +31,14 @@
               Padding="14,0,8,0" FontSize="13" FontWeight="SemiBold"
               Foreground="{DynamicResource Works.Ink}">
       <TitleBar.RightWindowCommands>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-          <TextBlock x:Name="AppearanceLabel" Text="外观" FontSize="12"
-                     Foreground="{DynamicResource Works.Muted}"
-                     VerticalAlignment="Center" Margin="0,0,10,0" />
-          <fl:FluentRadioButtons x:Name="AppearancePicker" MaxColumns="3"
-                                 VerticalAlignment="Center" />
-        </StackPanel>
+        <!-- 标题栏只放入口，不放进设置本身：这里是窗口 chrome，
+             常驻的配置项会把标题栏撑成第二个工具栏（12-04 改）。 -->
+        <Button x:Name="SettingsButton" Height="26" Width="26" Padding="0"
+                Margin="0,0,8,0" VerticalAlignment="Center"
+                Background="Transparent" BorderThickness="0"
+                ToolTip="设置" AutomationProperties.Name="设置"
+                FontFamily="Segoe MDL2 Assets" FontSize="14"
+                Content="&#xE713;" />
       </TitleBar.RightWindowCommands>
     </TitleBar>
 
