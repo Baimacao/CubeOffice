@@ -26,6 +26,7 @@ public partial class CubeOfficeWindow : Window
     private readonly OfficeWorkspace _workspace = new();
     private readonly Dictionary<string, WorksSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UIElement> _views = new(StringComparer.Ordinal);
+    private UIElement? _placeholder;
 
     public CubeOfficeWindow() : this([]) { }
 
@@ -401,24 +402,26 @@ public partial class CubeOfficeWindow : Window
     {
         var tab = _workspace.ActiveTab;
 
-        // 摘旧视图和挂新视图分成两趟，中间让宿主以空状态跑完一次布局。
-        // 实测这一步不是瓶颈（229ms），但结构上必须分开：
-        // 挤在一趟里时，旧控件的收尾和新控件的初始化会互相牵扯。
-        DocumentHost.Children.Clear();
-        DocumentHost.UpdateLayout();
-
+        // 视图常驻宿主，切换只改可见性，不再 Clear()+Add()。
+        //
+        // 理由：每次重新挂载都会让控件重新走一遍模板展开，而首次展开的代价
+        // 是 11-19s（框架层，见 docs/UI-LAYERING.md 阶段 6 的欠账）。
+        // 第一份代价躲不掉，但切回已经打开过的标签必须是即刻的——
+        // 旧写法每次都重挂，等于每切一次都重付一次。
         if (tab is null)
         {
-            DocumentHost.Children.Add(Placeholder("没有打开的文档"));
+            HideAllViews();
+            ShowPlaceholder();
             return;
         }
 
-        // 编辑器的构建本身很快（~170ms）。真正的代价在它第一次布局上：
-        // 实测把 view 挂进宿主后要 11-12s 才返回，而直接以 Excel 启动整窗只要 6.7s。
-        // 这是 Jalium.Works 编辑器自身的布局特征，不是切换路径的问题
-        // （宿主清空并单独跑完布局后，挂上去仍要 11.7s）。
-        // 记在 docs/UI-LAYERING.md 的待办里，不在界面层硬扛。
-        DocumentHost.Children.Add(GetOrCreateView(tab));
+        var view = GetOrCreateView(tab);
+        if (!DocumentHost.Children.Contains(view)) DocumentHost.Children.Add(view);
+
+        foreach (var child in DocumentHost.Children.OfType<UIElement>())
+        {
+            child.Visibility = ReferenceEquals(child, view) ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     /// <summary>
@@ -439,6 +442,20 @@ public partial class CubeOfficeWindow : Window
         };
         _views[tab.Id] = view;
         return view;
+    }
+
+    /// <summary>没有打开文档时把所有视图收起来，露出画布。</summary>
+    private void HideAllViews()
+    {
+        foreach (var child in DocumentHost.Children.OfType<UIElement>()) child.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>空状态提示只建一次，之后只切可见性。</summary>
+    private void ShowPlaceholder()
+    {
+        _placeholder ??= Placeholder("没有打开的文档");
+        if (!DocumentHost.Children.Contains(_placeholder)) DocumentHost.Children.Add(_placeholder);
+        _placeholder.Visibility = Visibility.Visible;
     }
 
     private static TextBlock Placeholder(string text)
