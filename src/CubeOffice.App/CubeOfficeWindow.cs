@@ -80,17 +80,49 @@ public partial class CubeOfficeWindow : Window
     /// <summary>
     /// 设置整页。
     ///
-    /// 形态照 Office：不是一个弹层，而是覆盖文档区的一整页，自带返回。
-    /// 入口也不在标题栏——Office 的窗口 chrome 上没有任何设置入口，
-    /// 它走「文件 → 选项」。这里同样收进文件菜单（见 BuildFileMenu）。
+    /// 形态照 Office 的选项对话框：左侧分类导航、右侧该类的内容，覆盖文档区、自带返回。
+    /// 分类不是摆设——每一类下面的项都必须当场生效，列出来点了没反应比不列更糟。
     /// </summary>
     private void BuildSettingsPage()
     {
-        var current = Application.Current is CubeOfficeApplication host
-            ? host.Appearance
-            : WorksAppearanceMode.Light;
+        // 左：分类导航。用 ListBox 而不是自拼按钮，选中态由控件维护。
+        var categoryList = new ListBox
+        {
+            Width = 168,
+            Background = null,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0, 8, 0, 8),
+        };
 
-        // 页头：返回 + 标题。返回放在左上，和 Office 选项页一致。
+        var paneHost = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+
+        var categories = new (string Name, Func<UIElement> Build)[]
+        {
+            ("外观", BuildAppearanceSection),
+            ("动效", BuildMotionSection),
+            ("关于", BuildAboutSection),
+        };
+
+        foreach (var (name, _) in categories)
+    {
+            categoryList.Items.Add(new ListBoxItem
+            {
+                Content = name,
+                FontSize = 13,
+                Padding = new Thickness(14, 9, 14, 9),
+            });
+        }
+
+        categoryList.SelectedIndex = 0;
+        paneHost.Content = categories[0].Build();
+        categoryList.SelectionChanged += (_, _) =>
+        {
+            var index = categoryList.SelectedIndex;
+            if (index < 0 || index >= categories.Length) return;
+            paneHost.Content = categories[index].Build();
+        };
+
+        // 页头：返回 + 标题
         var back = new Button
         {
             Content = "\uE72B",
@@ -119,28 +151,67 @@ public partial class CubeOfficeWindow : Window
         var pageHeader = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 24),
+            Margin = new Thickness(40, 26, 40, 18),
         };
         pageHeader.Children.Add(back);
         pageHeader.Children.Add(title);
 
-        // 分组小标题（Office 选项页那种灰字分区）
-        var groupTitle = new TextBlock
-        {
-            Text = "外观",
-            FontSize = 15,
-            FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 4),
-        };
-        groupTitle.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+        // 主体：左分类 / 右内容。中间一条 1px 分隔线，和 Office 选项对话框一致。
+        var split = new Grid();
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(168) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var groupHint = new TextBlock
+        var divider = new Border { Width = 1, Margin = new Thickness(0, 4, 0, 4) };
+        divider.SetResourceReference(Border.BackgroundProperty, "Works.Line");
+        Grid.SetColumn(divider, 1);
+
+        var paneScroll = new ScrollViewer
         {
-            Text = "选择界面的明暗。高对比会跟随系统的辅助功能设置。",
-            FontSize = 13,
-            Margin = new Thickness(0, 0, 0, 14),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Padding = new Thickness(32, 8, 40, 32),
+            Content = paneHost,
         };
-        groupHint.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+        Grid.SetColumn(paneScroll, 2);
+
+        Grid.SetColumn(categoryList, 0);
+        split.Children.Add(categoryList);
+        split.Children.Add(divider);
+        split.Children.Add(paneScroll);
+
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(pageHeader, 0);
+        Grid.SetRow(split, 1);
+        root.Children.Add(pageHeader);
+        root.Children.Add(split);
+
+        SettingsPage.Children.Add(root);
+    }
+
+    /// <summary>分组标题 + 说明，各类共用同一套排版。</summary>
+    private static StackPanel SectionHeading(string title, string hint)
+    {
+        var heading = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold };
+        heading.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+
+        var sub = new TextBlock { Text = hint, FontSize = 13, Margin = new Thickness(0, 4, 0, 16) };
+        sub.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+
+        var panel = new StackPanel();
+        panel.Children.Add(heading);
+        panel.Children.Add(sub);
+        return panel;
+    }
+
+    /// <summary>外观：三档明暗。</summary>
+    private StackPanel BuildAppearanceSection()
+    {
+        var current = Application.Current is CubeOfficeApplication host
+            ? host.Appearance
+            : WorksAppearanceMode.Light;
 
         var modes = new[] { WorksAppearanceMode.Light, WorksAppearanceMode.Dark, WorksAppearanceMode.HighContrast };
         var picker = new FluentRadioButtons { MaxColumns = 3, HorizontalAlignment = HorizontalAlignment.Left };
@@ -164,18 +235,65 @@ public partial class CubeOfficeWindow : Window
             if (index >= 0 && index < modes.Length) ApplyUserAppearance(modes[index]);
         };
 
-        var body = new StackPanel();
-        body.Children.Add(pageHeader);
-        body.Children.Add(groupTitle);
-        body.Children.Add(groupHint);
-        body.Children.Add(picker);
+        var panel = SectionHeading("外观", "选择界面的明暗。高对比会跟随系统的辅助功能设置。");
+        panel.Children.Add(picker);
+        return panel;
+    }
 
-        // 内容靠左上、限制阅读宽度：设置页不是表单，铺满整行反而难读。
-        var content = new Border { Padding = new Thickness(40, 32, 40, 32), Child = body };
-        content.MaxWidth = 720;
-        content.HorizontalAlignment = HorizontalAlignment.Left;
+    /// <summary>动效：跟随系统 vs 强制关闭。</summary>
+    private StackPanel BuildMotionSection()
+    {
+        // FluentToggleSwitch 继承 ToggleButton，状态走 IsChecked、事件走 Checked/Unchecked，
+        // 不是 WinUI 的 IsOn/Toggled（反射确认过）。
+        var toggle = new FluentToggleSwitch
+        {
+            IsChecked = !FluentThemeManager.ReduceMotion,
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        toggle.Checked += (_, _) => SetReduceMotion(false);
+        toggle.Unchecked += (_, _) => SetReduceMotion(true);
 
-        SettingsPage.Children.Add(content);
+        var panel = SectionHeading("动效", "界面过渡动画。关掉后切换与悬停都立即完成。");
+        panel.Children.Add(toggle);
+        return panel;
+    }
+
+    /// <summary>
+    /// 设置"减少动效"。
+    /// 走 FluentJalium 的 ReduceMotion（它会把令牌时长改写成 0），
+    /// 再把标签条的过渡重新套一遍——时长是设进 UIElement 的，改了全局开关要重新写一次才生效。
+    /// </summary>
+    private void SetReduceMotion(bool reduced)
+    {
+        FluentThemeManager.ReduceMotion = reduced;
+        ApplyMotion(TabView, "Background, BorderBrush");
+    }
+
+    /// <summary>关于：版本与构成。这里只放能核实的数字，不写宣传语。</summary>
+    private static StackPanel BuildAboutSection()
+    {
+        var version = typeof(CubeOfficeWindow).Assembly.GetName().Version?.ToString(3) ?? "未知";
+
+        var panel = SectionHeading("关于", "CubeOffice 的版本与构成。");
+        panel.Children.Add(InfoRow("版本", version));
+        panel.Children.Add(InfoRow("界面框架", "FluentJalium"));
+        panel.Children.Add(InfoRow("文档引擎", "Jalium.Works"));
+        return panel;
+    }
+
+    /// <summary>一行「名称 —— 值」，名称灰、值实。</summary>
+    private static StackPanel InfoRow(string name, string value)
+    {
+        var left = new TextBlock { Text = name, FontSize = 13, Width = 96 };
+        left.SetResourceReference(TextBlock.ForegroundProperty, "Works.Muted");
+
+        var right = new TextBlock { Text = value, FontSize = 13 };
+        right.SetResourceReference(TextBlock.ForegroundProperty, "Works.Ink");
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        row.Children.Add(left);
+        row.Children.Add(right);
+        return row;
     }
 
     private void ShowSettingsPage()
